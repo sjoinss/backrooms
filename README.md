@@ -46,8 +46,8 @@
 
 - 방: `name, pos:[열,행], scene, light(lit|dim|dark), safe, doors:[{to, state:'locked', needs, take, lockedText}], text, textIf, enter, enterOnce, enterEvent, choices`
 - 선택지: `{ id, label, if: 조건, once, effects: [...], text: [...] }`
-- 조건: `flag, noFlag, pflag, has:[물건,개수], note, noNote, soundGte, sanLt, solo, coop, partnerHere, partnerAway, pvar:[이름,비교,값], visitsGte, any, not`
-- 효과: `give, take, flag, unflag, pflag, unpflag, hp, san, sound, expr, note, open, link:[방,방], text, sys, pvar, panel, loseRandom, encounter, floor`
+- 조건: `tideHigh, tideLow`(층 `tide: { low, high, stop }`), `flag, noFlag, pflag, has:[물건,개수], note, noNote, soundGte, sanLt, solo, coop, partnerHere, partnerAway, pvar:[이름,비교,값], visitsGte, any, not`
+- 효과: `partnerText`(상대에게만 들리는 글, 다른 방이면 `{room}`에 내 방 이름), `give, take, flag, unflag, pflag, unpflag, hp, san, sound, expr, note, open, link:[방,방], text, sys, pvar, panel, loseRandom, encounter, floor`
 - 층 규칙 `rules: [{ if, effects, sys }]`: 조건이 처음 맞을 때 한 번 (예: 레버 세 개 → 게이트 열림)
 - 마주침 선택지: `correct`, `wrong:{hp,san}`, `neutral`, `progress: n`(n번 해야 통함, 손전등 세 번), `addTurn`, `needs`, `solo`/`coop`
 - 방의 `enterEvent: { encounter, if, perRoom }`: 들어올 때 마주침 (perRoom이면 방마다 한 번)
@@ -61,6 +61,8 @@ npx skills add xikhar/pixelcore -a claude-code   # pixelcore 설치 (.claude/ski
 node .claude/skills/pixelcore/scripts/new-project.mjs art/tmp --kind still --size 136x56 && cp -r art/tmp/engine art/scenes/ && rm -rf art/tmp   # 엔진 복사
 cd art && ./export.sh                            # 브리프 생성 → plan → PNG 50장 → js/data/scenes.js
 ```
+
+엔티티를 픽셀로 그려 넣는 `entities.py`는 Python + Pillow가 필요하다. 풀룸·동굴 장면은 브리프 도형만으로 만들어서 Python 없이 `node gen-briefs.mjs '^f(9|10)_'` 후 해당 plan만 `shot.mjs`로 찍으면 된다(전체 `export.sh`는 엔티티 장면을 덮어쓰므로 Python이 있을 때만).
 
 이 PC에서는 Chrome의 기본 그래픽(D3D11)에서 pixelcore 셰이더 링크가 실패해 `--gpu vulkan`으로 렌더한다(`export.sh`에 들어 있음).
 
@@ -90,7 +92,17 @@ node tests/coop-check.mjs <폴더>  # 창 두 개로 WebRTC 연결 → 층 0·1 
 
 ## 층 7 (파티룸)
 
-풍선 방의 검은 풍선만 터뜨리면 금색 열쇠(다른 풍선은 소리 +2). 파티 복도의 문은 모두 안전하지만 웃음소리 문은 처음 방으로 되돌린다. 댄스홀에서 파티고어를 만나면 탁자 밑으로. VIP 방 미끄럼틀 → 도서관.
+풍선 방의 검은 풍선만 터뜨리면 금색 열쇠(다른 풍선은 소리 +2). 파티 복도의 문은 모두 안전하지만 웃음소리 문은 처음 방으로 되돌린다. 댄스홀에서 파티고어를 만나면 탁자 밑으로. VIP 방 미끄럼틀 → 층 8 풀룸.
+
+## 층 8 (풀룸) · 데이터 id 9
+
+미끄럼틀 끝은 미지근한 물. 물때가 있다: 썰물 3턴 → 밀물 2턴(위 막대에 "썰물/물 곧 참/밀물"). 밀물 때 깊은 풀(`deep`)에 있으면 턴마다 체력 −1이고 바닥이 안 보인다. 썰물 때 바닥 타일 숫자를 찾는다: 레인 3 · 어린이 풀 8(고무 오리를 치우면, 삑삑 소리 +1) · 다이빙 풀 1. 쪽지 순서(레인 → 어린이 풀 → 다이빙 풀)대로 펌프실 제어판에 381 → 물이 빠지고 물때가 멈추며 큰 배수구가 열린다. 엔티티 "물그림자"(새로 만듦): 물속을 도는 긴 그림자, 소리 2이거나 밀물 때 다이빙 풀에 들어가면 나온다. 물 밖 가장자리로 올라가 가만히 있으면 지나가고, 가짜 쪽지대로 손을 흔들면 끌려 들어간다.
+
+## 층 9 (동굴) · 데이터 id 10
+
+흉내 내는 것이 도리 글씨를 연습하던 굴. 갈림길에서 "아!" 하고 소리치면 메아리가 돌아오는데, 늦게 오는 쪽이 길이고 바로 오는 쪽은 막다른 곳(들어가면 되돌아 나온다). 소리칠 때마다 소리 +1, 3이면 흉내 내는 것이 온다(바위에 붙어 숨 참기). 연습장 벽에는 지금까지 주운 가짜 쪽지 문장을 연필로 연습한 종이가 수백 장 붙어 있다. 바위 틈으로 빠져나가면 도서관.
+
+층 번호: 도서관이 이미 id 8이라 새 층은 id 9·10을 쓰고 화면 이름표는 `short`("층 8", "층 9")로 붙인다. 화면에서 층 번호는 `BR.floorLabel(id)`로만 쓴다. 순서는 7 → 9 → 10 → 8(도서관).
 
 ## 도서관 (엔딩)
 

@@ -1,0 +1,332 @@
+{
+ "size": [
+  136,
+  56
+ ],
+ "scene": [
+  1,
+  1
+ ],
+ "planes": [
+  "mid"
+ ],
+ "backdrop": false,
+ "shapes": [
+  {
+   "id": "ceil",
+   "plane": "play",
+   "outline": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     0.632,
+     0.286
+    ],
+    [
+     0.368,
+     0.286
+    ]
+   ],
+   "tone": "#2A221A",
+   "form": {
+    "kind": "plane",
+    "pitch": -70,
+    "horizon": 0.286
+   },
+   "pattern": {
+    "kind": "tiles",
+    "cell": 0.14
+   },
+   "role": "mass",
+   "cast": "none"
+  },
+  {
+   "id": "floor",
+   "plane": "play",
+   "outline": [
+    [
+     0.368,
+     0.714
+    ],
+    [
+     0.632,
+     0.714
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     0,
+     1
+    ]
+   ],
+   "tone": "#3A3026",
+   "form": {
+    "kind": "plane",
+    "pitch": 70,
+    "horizon": 0.714
+   },
+   "pattern": {
+    "kind": "cells",
+    "cell": 0.1
+   },
+   "role": "mass",
+   "cast": "none"
+  },
+  {
+   "id": "wallL",
+   "plane": "play",
+   "outline": [
+    [
+     0,
+     0
+    ],
+    [
+     0.368,
+     0.286
+    ],
+    [
+     0.368,
+     0.714
+    ],
+    [
+     0,
+     1
+    ]
+   ],
+   "tone": "#4E4236",
+   "form": {
+    "kind": "plane",
+    "yaw": 65
+   },
+   "pattern": {
+    "kind": "marks",
+    "cell": 0.08
+   },
+   "role": "mass",
+   "cast": "none"
+  },
+  {
+   "id": "wallR",
+   "plane": "play",
+   "outline": [
+    [
+     1,
+     0
+    ],
+    [
+     0.632,
+     0.286
+    ],
+    [
+     0.632,
+     0.714
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "tone": "#4E4236",
+   "form": {
+    "kind": "plane",
+    "yaw": -65
+   },
+   "pattern": {
+    "kind": "marks",
+    "cell": 0.08
+   },
+   "role": "mass",
+   "cast": "none"
+  },
+  {
+   "id": "back",
+   "plane": "mid",
+   "box": [
+    0.368,
+    0.286,
+    0.264,
+    0.428
+   ],
+   "tone": "#4E4236",
+   "form": "flat",
+   "pattern": {
+    "kind": "marks",
+    "cell": 0.08
+   },
+   "role": "mass",
+   "cast": "none"
+  },
+  {
+   "id": "rkL",
+   "plane": "play",
+   "outline": [
+    [
+     0,
+     0.1
+    ],
+    [
+     0.2,
+     0.3
+    ],
+    [
+     0.26,
+     0.55
+    ],
+    [
+     0.18,
+     0.8
+    ],
+    [
+     0,
+     0.95
+    ]
+   ],
+   "tone": "#3E342A",
+   "form": "relief",
+   "pattern": {
+    "kind": "marks",
+    "cell": 0.06
+   },
+   "role": "mass",
+   "group": "rock"
+  },
+  {
+   "id": "rkR",
+   "plane": "play",
+   "outline": [
+    [
+     1,
+     0.05
+    ],
+    [
+     0.84,
+     0.26
+    ],
+    [
+     0.78,
+     0.5
+    ],
+    [
+     0.86,
+     0.78
+    ],
+    [
+     1,
+     0.92
+    ]
+   ],
+   "tone": "#433830",
+   "form": "relief",
+   "pattern": {
+    "kind": "marks",
+    "cell": 0.06
+   },
+   "role": "mass",
+   "group": "rock"
+  },
+  {
+   "id": "lake",
+   "plane": "play",
+   "outline": [
+    [
+     0.2,
+     0.74
+    ],
+    [
+     0.8,
+     0.74
+    ],
+    [
+     0.96,
+     0.98
+    ],
+    [
+     0.04,
+     0.98
+    ]
+   ],
+   "tone": "#141E22",
+   "form": {
+    "kind": "plane",
+    "pitch": 70,
+    "horizon": 0.714
+   },
+   "pattern": {
+    "kind": "streaks",
+    "cell": 0.04
+   },
+   "role": "mass",
+   "gloss": 0.9,
+   "cast": "none"
+  }
+ ],
+ "light": {
+  "key": {
+   "azimuth": 90,
+   "elevation": 70,
+   "behind": false,
+   "color": "#F2DAB0",
+   "intensity": 0.28
+  },
+  "fill": {
+   "near": 0.24,
+   "far": 0.3
+  },
+  "haze": {
+   "color": "#1C1610",
+   "from": 0.3,
+   "to": 0.55
+  },
+  "lamps": [
+   {
+    "x": 0.5,
+    "y": 0.08,
+    "radius": 0.65,
+    "color": "#B8946A",
+    "plane": "play"
+   }
+  ],
+  "mirrors": []
+ },
+ "motion": [],
+ "regions": [
+  {
+   "name": "wallL",
+   "box": [
+    0,
+    0.1,
+    0.368,
+    0.8
+   ],
+   "shape": "wallL"
+  },
+  {
+   "name": "floor",
+   "box": [
+    0.1,
+    0.714,
+    0.8,
+    0.28600000000000003
+   ],
+   "shape": "floor"
+  },
+  {
+   "name": "back",
+   "box": [
+    0.368,
+    0.286,
+    0.264,
+    0.428
+   ],
+   "shape": "back"
+  }
+ ]
+}

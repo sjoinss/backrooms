@@ -63,7 +63,7 @@
         enterOnce: [{ give: 'almond', n: 2 }, { give: 'flashlight' }, { sys: '가방을 열어 봤다. 아몬드워터 두 병, 손전등 하나.' }],
         choices: [
           { id: 'note', label: '벽에 붙은 종이를 뗀다', if: { noNote: 'n0_1' }, effects: [{ note: 'n0_1' }], text: ['테이프가 눅눅해서 쉽게 떨어진다. 볼펜으로 세게 눌러 쓴 글씨다. 귀퉁이 하나가 세모로 접혀 있다.'] },
-          { id: 'call', label: '모모를 불러 본다', if: { coop: true, noPflag: 'called' }, effects: [{ pflag: 'called' }, { sound: 1 }], text: ['"모모야!" 메아리가 없다. 소리가 그냥 어디론가 빠져나간 느낌이다.', '대답 대신 형광등 하나가 깜박였다.'] },
+          { id: 'call', label: '{you}{reul} 크게 불러 본다', if: { coop: true, partnerAway: true, noPflag: 'called' }, effects: [{ pflag: 'called' }, { sound: 1 }, { partnerText: ['멀리서 {me} 목소리가 들렸다. "{you}!" {room} 쪽이다.'] }], text: ['"{you}!" 메아리가 없다. 소리가 어디론가 빨려 들어간 느낌이다.', '그래도 저쪽까지는 들렸을 거다.'] },
           { id: 'rest', label: '벽에 기대 숨을 고른다', perVisit: true, if: { sanLt: 10 }, effects: [{ san: 1 }], text: ['눈을 감고 열까지 센다. 웅웅거리는 소리가 조금 덜 거슬린다.'] },
         ],
       },

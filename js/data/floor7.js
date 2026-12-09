@@ -9,7 +9,7 @@
     entity: 'partygoer',
     start: { solo: 'f7_entry', coop: ['f7_entry', 'f7_entry'] },
     mapSize: [4, 3],
-    exitTo: 8,
+    exitTo: 9,
     brief: ['할 일: 풍선 방에서 열쇠를 찾아 VIP 방 문을 열고, 그 안의 미끄럼틀로 내려간다.', '누가 파티에 끼워 주려고 하면 탁자 밑으로.'],
     goals: [
       { text: '풍선 속 열쇠 찾기', done: { any: [{ has: 'key7' }, { flag: 'vip_open' }] }, at: ['f7_balloon'] },
@@ -106,8 +106,8 @@
         name: 'VIP 방', pos: [4, 2], scene: 'f7_slide', light: 'dim', safe: true,
         doors: [{ to: 'f7_dance' }],
         enter: [{ flag: 'vip_open' }],
-        text: ['문을 닫으니 음악이 뚝 끊겼다. 귀가 멍하다.', '방 한가운데 바닥에 미끄럼틀 구멍이 뚫려 있다. 아래에서 오래된 책 냄새가 올라온다.'],
-        choices: [{ id: 'slide', label: '미끄럼틀을 탄다', effects: [{ floor: 8 }], text: ['몸이 아래로 쏟아진다. 생각보다 훨씬 오래.'] }],
+        text: ['문을 닫으니 음악이 뚝 끊겼다. 귀가 멍하다.', '방 한가운데 바닥에 미끄럼틀 구멍이 뚫려 있다. 아래에서 락스 냄새가 올라온다. 수영장 냄새.'],
+        choices: [{ id: 'slide', label: '미끄럼틀을 탄다', effects: [{ floor: 9 }], text: ['몸이 아래로 쏟아진다. 생각보다 훨씬 오래.'] }],
       },
     },
   };

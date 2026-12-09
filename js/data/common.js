@@ -50,7 +50,10 @@
     desmos:      { name: '데스모스' },
     partygoer:   { name: '파티고어' },
     librarian:   { name: '사서' },
+    poolshadow:  { name: '물그림자' },
   };
 
   BR.floors = BR.floors || [];
+  // 화면에 쓰는 층 이름표. 층 번호(id)와 보이는 번호가 다를 수 있다 (도서관은 id 8이지만 마지막 층).
+  BR.floorLabel = (id) => (BR.floors[id] && BR.floors[id].short) || `층 ${id}`;
 })(window.BR);

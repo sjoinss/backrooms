@@ -86,6 +86,10 @@
         const dark = E.isDark(s), soon = !dark && E.isDark(s, s.turn + 1);
         r.append(el('span', { class: 'light-chip' + (dark || soon ? ' off' : ''), text: dark ? '불 꺼짐' : soon ? '불 곧 꺼짐' : '불 켜짐' }));
       }
+      if (f && f.tide) {
+        const high = E.isHigh(s), soon = !high && E.isHigh(s, s.turn + 1);
+        r.append(el('span', { class: 'light-chip' + (high || soon ? ' off' : ''), text: high ? '밀물' : soon ? '물 곧 참' : '썰물' }));
+      }
       r.append(el('span', { class: 'inv' }, '소지품 ', el('b', { text: `${p.items.length} / ${E.MAX_SLOTS}` })));
       if (s.mode === 'coop' && ses().role !== 'local') r.append(el('span', { class: 'inv' }, el('span', { class: 'dot ' + (ses().connected() ? 'on' : 'err'), style: { marginRight: '6px' } }), ses().connected() ? '연결됨' : '끊김'));
       r.append(el('button', { class: 'exit', type: 'button', onclick: () => this.leave() }, '나가기'));
@@ -257,7 +261,7 @@
         if (p.absent) return;
         const alert = s.encounter && s.encounter.players.includes(i);
         const role = i === viewPid ? '나' : '동료';
-        const where = p.waiting ? '기다림' : `${role} · 층 ${s.floor}`;
+        const where = p.waiting ? '기다림' : `${role} · ${BR.floorLabel(s.floor)}`;
         this.cards.insertBefore(el('button', { type: 'button', class: 'pcard' + (i === viewPid ? ' me' : '') + (alert ? ' alert' : ''), onclick: () => BR.Notebook.openPlayers(i), 'aria-label': `${p.name} 상세 보기` },
           this.photo(i, E.exprFor(s, i)),
           el('span', { class: 'info' },

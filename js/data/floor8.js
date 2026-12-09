@@ -8,6 +8,7 @@
     id: 8,
     name: '도서관',
     title: '도서관',
+    short: '도서관',
     entity: 'librarian',
     start: { solo: 'f8_entry', coop: ['f8_entry', 'f8_entry'] },
     mapSize: [4, 3],
@@ -54,7 +55,7 @@
         sense: '도서관 입구로 간다',
         name: '도서관 입구', pos: [1, 2], scene: 'f8_library', light: 'dim', safe: true,
         doors: [{ to: 'f8_stackA' }, { to: 'f8_reading' }],
-        textFirst: ['미끄럼틀이 끝나면서 책 더미 위로 떨어졌다. 먼지가 확 피어올랐다.', '책장이 끝도 없다. 천장까지 사다리가 걸쳐져 있다. 너무 조용해서 자기 숨소리가 거슬린다.'],
+        textFirst: ['바위 틈을 비집고 나오자 발밑이 꺼지면서 책 더미 위로 굴러떨어졌다. 먼지가 확 피어올랐다.', '책장이 끝도 없다. 천장까지 사다리가 걸쳐져 있다. 너무 조용해서 자기 숨소리가 거슬린다.'],
         text: ['대출 데스크 위에 알람 시계 하나랑 종이 한 장이 놓여 있다.'],
         choices: [
           { id: 'note', label: '대출 데스크의 종이를 집는다', if: { noNote: 'n8_1' }, effects: [{ note: 'n8_1' }], text: ['도리 글씨다. 지금까지 본 것 중에 제일 차분한 글씨. 마지막 쪽지 같다.'] },

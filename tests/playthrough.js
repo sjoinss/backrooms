@@ -14,6 +14,8 @@ require('../js/data/floor5.js');
 require('../js/data/floor6.js');
 require('../js/data/floor7.js');
 require('../js/data/floor8.js');
+require('../js/data/floor9.js');
+require('../js/data/floor10.js');
 require('../js/data/floors-later.js');
 require('../js/engine.js');
 const E = BR.Engine;
@@ -174,6 +176,29 @@ ok(s.encounter && s.encounter.key === 'main', '댄스홀 파티고어');
 E.act(s, 0, { type: 'pick', key: 'enc:table' });
 ok(!s.encounter, '탁자 밑으로 숨어 피함');
 run(s, 0, ['go:f7_vip', 'c:slide']);
+ok(s.floor === 9 && s.players[0].room === 'f9_entry', '층 8 풀룸 도착 (id 9, 이름표 ' + BR.floorLabel(9) + ')');
+{
+  const step = (k) => pick(s, 0, k); // 마주침이 끼어들면 pick이 맞는 대처를 고른다
+  const untilLow = (k) => { let g = 0; while (E.isHigh(s) && g++ < 6) step(k); };
+  s.players[0].hp = 10; s.players[0].san = 10; s.world.sound = 0;
+  ['c:note', 'go:f9_hall', 'go:f9_lounge', 'c:note', 'go:f9_hall', 'go:f9_lanes'].forEach(step);
+  untilLow('c:murky'); step('c:tile');
+  ok(s.world.flags.d_lane, '썰물 때 레인 바닥 숫자 3');
+  ['go:f9_kiddie', 'c:ducks', 'go:f9_dive'].forEach(step);
+  untilLow('c:murky'); step('c:tile');
+  ok(s.world.flags.d_kid && s.world.flags.d_dive, '어린이 풀 8 · 다이빙 풀 1');
+  ['go:f9_pump', 'c:panel', 'panel:381'].forEach(step);
+  ok(s.world.flags.drained && !E.isHigh(s), '펌프 381 → 물이 빠지고 더는 차지 않는다');
+  ['go:f9_drain', 'c:down'].forEach(step);
+  ok(s.floor === 10 && s.players[0].room === 'f10_entry', '층 9 동굴 도착');
+  s.players[0].hp = 10; s.players[0].san = 10; s.world.sound = 0;
+  ['c:note', 'go:f10_fork1', 'c:shout', 'go:f10_up'].forEach(step);
+  ok(s.players[0].room === 'f10_fork1', '메아리가 바로 오는 구멍은 막다른 곳 → 되돌아 나옴');
+  s.world.sound = 0;
+  ['go:f10_tunnel', 'go:f10_lake', 'c:note', 'go:f10_tunnel', 'go:f10_fork2', 'c:shout', 'go:f10_practice'].forEach(step);
+  ok(s.world.flags.pass1 && s.world.flags.pass2 && s.world.encUsed['10:practice'], '갈림길 둘 통과, 연습장의 흉내 내는 것을 숨어서 넘김');
+  ['c:note', 'go:f10_crack', 'c:squeeze'].forEach(step);
+}
 ok(s.floor === 8 && s.players[0].room === 'f8_entry', '도서관 도착');
 s.players[0].hp = 10; s.players[0].san = 10; s.world.sound = 0;
 for (const id of Object.keys(s.notes)) { const n = s.notes[id]; n.mark = BR.floors[n.floor].notes[id].truth ? 'trust' : 'doubt'; }
@@ -192,6 +217,13 @@ console.log('분위기 한 줄');
 console.log('핫시트(2인) 모드');
 const h = E.newGame({ mode: 'hotseat', names: ['도리', '모모'] });
 ok(h.players[0].room === 'f0_start' && h.players[1].room === 'f0_doors', '서로 다른 방에서 시작');
+{
+  const call = E.choicesFor(h, 0).actions.find((c) => c.key === 'c:call');
+  ok(call && call.label === '모모를 크게 불러 본다', '부르기 선택지는 상대 이름으로: ' + (call && call.label));
+  const g = E.newGame({ mode: 'hotseat', names: ['도리', '모모'] });
+  E.act(g, 0, { type: 'pick', key: 'c:call' }); E.act(g, 1, { type: 'pick', key: 'c:outlet' });
+  ok(g.log.some((e) => e.to === 1 && e.kind === 'event' && /도리 목소리.*떨어진 방 쪽/.test(e.lines[0])), '부르면 상대가 어느 방에서 났는지 듣는다');
+}
 E.act(h, 0, { type: 'pick', key: 'c:note' });
 ok(h.turn === 0, '한 명만 고르면 턴이 넘어가지 않는다');
 E.act(h, 1, { type: 'pick', key: 'go:f0_flicker' });

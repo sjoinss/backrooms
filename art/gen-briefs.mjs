@@ -21,10 +21,12 @@ export const PAL = {
   hotel: { wall: '#6A3A2E', ceil: '#3A2A22', floor: '#5A1E1A', light: '#F2D8A8', door: '#4A2E1E', stain: '#3A1410', haze: '#4A2A20', key: '#F6DEB0' },
   office: { wall: '#A8A08A', ceil: '#C8C4B4', floor: '#5E6064', light: '#F4F2E8', door: '#4A4E54', stain: '#46484C', haze: '#8A8678', key: '#F6F2E4' },
   station: { wall: '#4A5552', ceil: '#22302F', floor: '#1F2A2E', light: '#BFE0E6', door: '#101A1C', stain: '#141C1E', haze: '#2C3A3A', key: '#D6EEF2' },
+  pool:  { wall: '#C8DAD4', ceil: '#E2EAE4', floor: '#8AA8A4', light: '#FFF8E6', door: '#2E4E54', stain: '#3E8A94', haze: '#A8C8C4', key: '#FFF6E4' },
+  cave:  { wall: '#4E4236', ceil: '#2A221A', floor: '#3A3026', light: '#F0D6A8', door: '#0E0A08', stain: '#1C1610', haze: '#2E261E', key: '#F2DAB0' },
   dark:  { wall: '#2E3448', ceil: '#14161E', floor: '#1A1C22', light: '#F2F0E6', door: '#4A505C', stain: '#101216', haze: '#202434', key: '#E8E8F0' },
 };
 
-const WALLPAT = { lobby: 'none', red: 'none', garage: { kind: 'panels', cell: 0.3 }, dark: { kind: 'courses', cell: 0.05 }, station: { kind: 'courses', cell: 0.045 }, office: 'none', hotel: { kind: 'streaks', cell: 0.03 }, boiler: { kind: 'courses', cell: 0.05 }, party: { kind: 'streaks', cell: 0.06 }, library: { kind: 'boards', cell: 0.03 }, arcade: 'none' };
+const WALLPAT = { lobby: 'none', red: 'none', garage: { kind: 'panels', cell: 0.3 }, dark: { kind: 'courses', cell: 0.05 }, station: { kind: 'courses', cell: 0.045 }, office: 'none', hotel: { kind: 'streaks', cell: 0.03 }, boiler: { kind: 'courses', cell: 0.05 }, party: { kind: 'streaks', cell: 0.06 }, library: { kind: 'boards', cell: 0.03 }, arcade: 'none', pool: { kind: 'tiles', cell: 0.06 }, cave: { kind: 'marks', cell: 0.08 } };
 
 // 원근 상자: 정면 벽 [x0,y0,x1,y1] (부록 A: 중심, 반폭 18/136, 반높이 12/56)
 const BX0 = 0.368, BX1 = 0.632, BY0 = 0.286, BY1 = 0.714;
@@ -347,6 +349,59 @@ for (const light of ['dim', 'dark']) add(`f8_library_${light}`, corridor({ pal: 
 add('f8_vhs_dim', corridor({ pal: 'library', light: 'dim', backDoor: false, extra: [...S8.tv()], lampsExtra: [{ x: 0.5, y: 0.52, radius: 0.3, color: '#C8D0B0', plane: 'mid' }] }));
 add('f8_arcade_lit', corridor({ pal: 'arcade', light: 'lit', extra: [...S8.machines(), { id: 'out', plane: 'mid', box: [0.47, 0.43, 0.06, 0.284], tone: '#F8F0E0', form: 'flat', role: 'light', emis: 110 }] }));
 add('f8_librarian', corridor({ pal: 'library', light: 'dim', extra: [...S8.shelves()] }));
+
+// 층 8 · 풀룸 (데이터 id 9) — 흰 타일, 미지근한 청록 물, 밀물(high) 때는 물이 벽 아래를 덮는다
+const pl = PAL.pool;
+const S9 = {
+  water: (high, glow = '#3E8A94') => [{ id: 'water', plane: 'play', outline: high ? [[BX0 - 0.005, 0.716], [BX1 + 0.005, 0.716], [1, 0.84], [1, 1], [0, 1], [0, 0.84]] : [[BX0 - 0.02, 0.72], [BX1 + 0.02, 0.72], [0.86, 0.98], [0.14, 0.98]],
+    tone: high ? '#2E7A84' : glow, form: { kind: 'plane', pitch: 70, horizon: 0.714 }, pattern: { kind: 'streaks', cell: 0.03 }, role: 'mass', gloss: 0.8, cast: 'none' }],
+  ropes: () => [0.3, 0.5, 0.7].map((x, i) => ({ id: 'rope' + i, plane: 'play', outline: [[0.5 + (x - 0.5) * 0.3, 0.73], [0.5 + (x - 0.5) * 0.3 + 0.006, 0.73], [x + 0.012, 0.98], [x - 0.012, 0.98]], tone: ['#D84040', '#E8E0C8', '#4070D0'][i], form: 'flat', pattern: { kind: 'courses', cell: 0.02 }, role: 'accent', cast: 'none', group: 'rope' })),
+  ducks: () => [[0.3, 0.8], [0.42, 0.86], [0.6, 0.82], [0.7, 0.9], [0.52, 0.76]].map(([x, y], i) => ({ id: 'duck' + i, plane: 'play', box: [x, y, 0.035, 0.05], kind: 'ellipse', tone: '#E8C030', form: { kind: 'round', of: 'sphere' }, role: 'mass', cast: 'none', group: 'duck' })),
+  board: () => [{ id: 'dive', plane: 'play', outline: [[0.36, 0.56], [0.64, 0.56], [0.6, 0.6], [0.4, 0.6]], tone: '#E8E4D8', form: 'relief', role: 'mass' },
+    { id: 'ladderL', plane: 'play', box: [0.37, 0.6, 0.012, 0.14], tone: '#B8C0C0', form: { kind: 'round', of: 'cylinder' }, role: 'mass' }],
+  pump: () => [{ id: 'pumpA', plane: 'play', outline: [[0.0, 0.36], [0.24, 0.42], [0.24, 0.84], [0.0, 0.92]], tone: '#5A7A80', form: 'relief', pattern: { kind: 'panels', cell: 0.05 }, role: 'mass' },
+    { id: 'panelP', plane: 'mid', box: [0.44, 0.4, 0.12, 0.2], tone: '#4A5A60', form: 'flat', pattern: { kind: 'panels', cell: 0.04 }, role: 'mass' },
+    { id: 'panelS', plane: 'mid', box: [0.46, 0.43, 0.08, 0.05], tone: '#7FC7A0', form: 'flat', role: 'light', emis: 95 }],
+  drain: () => [{ id: 'grate', plane: 'play', outline: [[0.4, 0.8], [0.6, 0.8], [0.64, 0.92], [0.36, 0.92]], tone: '#2A3436', form: { kind: 'flat', ridged: { along: 'u', period: 0.02, profile: 'step' } }, role: 'opening' }],
+  beds: () => [[0.04, 0.66], [0.72, 0.66]].map(([x, y], i) => ({ id: 'bed' + i, plane: 'play', outline: [[x, y], [x + 0.22, y + 0.02], [x + 0.24, y + 0.12], [x - 0.01, y + 0.12]], tone: '#E8E0D0', form: 'relief', pattern: { kind: 'courses', cell: 0.02 }, role: 'mass', group: 'bed' })),
+  showers: () => [0.12, 0.22, 0.78, 0.88].map((x, i) => ({ id: 'sh' + i, plane: 'play', box: [x, 0.2, 0.02, 0.04], tone: '#B8C0C0', form: { kind: 'round', of: 'sphere' }, role: 'accent', group: 'sh' })),
+  shadow: () => [{ id: 'shadow', plane: 'play', outline: [[0.3, 0.8], [0.45, 0.76], [0.62, 0.78], [0.74, 0.84], [0.66, 0.9], [0.48, 0.92], [0.34, 0.88]], tone: '#1C4C56', form: 'flat', role: 'mass', cast: 'none' }],
+};
+for (const light of ['lit', 'high']) {
+  const L = 'lit', hi = light === 'high';
+  add(`f9_pool_${light}`, corridor({ pal: 'pool', light: L, extra: [...S9.water(hi)] }));
+  add(`f9_lanes_${light}`, corridor({ pal: 'pool', light: L, backDoor: false, extra: [...S9.water(hi), ...(hi ? [] : S9.ropes())] }));
+  add(`f9_dive_${light}`, corridor({ pal: 'pool', light: L, backDoor: false, extra: [...S9.water(hi, '#2A6A78'), ...S9.board()] }));
+}
+add('f9_kiddie_lit', corridor({ pal: 'pool', light: 'lit', extra: [...S9.water(false, '#5AB0B8'), ...S9.ducks()] }));
+add('f9_shower_lit', corridor({ pal: 'pool', light: 'lit', extra: [...S9.showers()] }));
+add('f9_lounge_lit', corridor({ pal: 'pool', light: 'lit', extra: [...S9.beds(), ...S9.water(false)] }));
+add('f9_pump_lit', corridor({ pal: 'pool', light: 'lit', backDoor: false, extra: [...S9.pump()], lampsExtra: [{ x: 0.5, y: 0.46, radius: 0.25, color: '#7FC7A0', plane: 'mid' }] }));
+add('f9_drain_lit', corridor({ pal: 'pool', light: 'lit', backDoor: false, extra: [...S9.drain()] }));
+add('f9_shadow', corridor({ pal: 'pool', light: 'dim', backDoor: false, extra: [...S9.water(true, '#2A6A78'), ...S9.shadow()] }));
+
+// 층 9 · 동굴 (데이터 id 10) — 흉내 내는 것이 글씨를 연습하던 굴
+const cv = PAL.cave;
+const caveLamp = (r = 0.65) => ({ lamps: 'none', backDoor: false, lampsExtra: [{ x: 0.5, y: 0.08, radius: r, color: '#B8946A', plane: 'play' }] });
+const tunnel = { id: 'tunnel', plane: 'mid', outline: [[0.44, 0.714], [0.44, 0.5], [0.47, 0.44], [0.53, 0.44], [0.56, 0.5], [0.56, 0.714]], tone: '#080604', form: 'flat', role: 'opening' };
+const S10 = {
+  rocks: () => [
+    { id: 'rkL', plane: 'play', outline: [[0.0, 0.1], [0.2, 0.3], [0.26, 0.55], [0.18, 0.8], [0.0, 0.95]], tone: '#3E342A', form: 'relief', pattern: { kind: 'marks', cell: 0.06 }, role: 'mass', group: 'rock' },
+    { id: 'rkR', plane: 'play', outline: [[1.0, 0.05], [0.84, 0.26], [0.78, 0.5], [0.86, 0.78], [1.0, 0.92]], tone: '#433830', form: 'relief', pattern: { kind: 'marks', cell: 0.06 }, role: 'mass', group: 'rock' },
+  ],
+  fork: () => [{ id: 'holeA', plane: 'mid', outline: [[0.38, 0.4], [0.44, 0.36], [0.47, 0.5], [0.46, 0.714], [0.39, 0.714]], tone: '#080604', form: 'flat', role: 'opening', group: 'hole' },
+    { id: 'holeB', plane: 'mid', outline: [[0.55, 0.46], [0.61, 0.44], [0.62, 0.6], [0.6, 0.714], [0.54, 0.714]], tone: '#080604', form: 'flat', role: 'opening', group: 'hole' }],
+  lake: () => [{ id: 'lake', plane: 'play', outline: [[0.2, 0.74], [0.8, 0.74], [0.96, 0.98], [0.04, 0.98]], tone: '#141E22', form: { kind: 'plane', pitch: 70, horizon: 0.714 }, pattern: { kind: 'streaks', cell: 0.04 }, role: 'mass', gloss: 0.9, cast: 'none' }],
+  papers: () => [[0.04, 0.3], [0.1, 0.42], [0.05, 0.56], [0.14, 0.62], [0.8, 0.28], [0.88, 0.4], [0.82, 0.54], [0.9, 0.6], [0.44, 0.42], [0.52, 0.5]].map(([x, y], i) => ({ id: 'pp' + i, plane: i >= 8 ? 'mid' : 'play', box: [x, y, 0.045, 0.07], tone: '#D8D0BC', form: 'flat', pattern: { kind: 'marks', cell: 0.015 }, role: 'accent', group: 'paper' })),
+  crack: () => [{ id: 'crack', plane: 'mid', outline: [[0.49, 0.3], [0.51, 0.3], [0.53, 0.5], [0.52, 0.714], [0.48, 0.714], [0.47, 0.5]], tone: '#E8D8B0', form: 'flat', role: 'light', emis: 70 }],
+};
+for (const light of ['dim', 'dark']) add(`f10_cave_${light}`, corridor({ pal: 'cave', light, ...caveLamp(), extra: [...S10.rocks(), tunnel] }));
+add('f10_fork_dim', corridor({ pal: 'cave', light: 'dim', ...caveLamp(), extra: [...S10.rocks(), ...S10.fork()] }));
+add('f10_lake_dark', corridor({ pal: 'cave', light: 'dark', ...caveLamp(), extra: [...S10.rocks(), ...S10.lake()] }));
+add('f10_lake_dim', corridor({ pal: 'cave', light: 'dim', ...caveLamp(), extra: [...S10.rocks(), ...S10.lake()] }));
+add('f10_practice_dim', corridor({ pal: 'cave', light: 'dim', ...caveLamp(0.8), extra: [...S10.papers()] }));
+add('f10_crack_dim', corridor({ pal: 'cave', light: 'dim', lamps: 'none', backDoor: false, extra: [...S10.rocks(), ...S10.crack()], lampsExtra: [{ x: 0.5, y: 0.5, radius: 0.45, color: '#E8D8B0', plane: 'mid' }] }));
+add('f10_skinstealer', corridor({ pal: 'cave', light: 'dim', ...caveLamp(0.8), extra: [...S10.papers(), E.skinstealer()] }));
 
 // ── 쓰기 ──
 const filter = process.argv[2] ? new RegExp(process.argv[2]) : null;

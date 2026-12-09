@@ -88,6 +88,8 @@
         case 'note': if (!(Array.isArray(v) ? v : [v]).every((id) => s.notes[id])) return false; break;
         case 'noNote': if (s.notes[v]) return false; break;
         case 'soundGte': if (w.sound < v) return false; break;
+        case 'tideHigh': if (isHigh(s) !== !!v) return false; break;
+        case 'tideLow': if (isHigh(s) === !!v) return false; break;
         case 'sanLt': if (p.san >= v) return false; break;
         case 'dark': if (isDark(s) !== v) return false; break;
         case 'solo': if ((s.mode === 'solo') !== v) return false; break;
@@ -110,6 +112,13 @@
     const b = floorOf(s).blackout; if (!b) return false;
     const t = (turn == null ? s.turn : turn) - (s.floorTurn0 || 0); // 층에 들어온 턴부터 센다
     return t >= 0 && t % (b.on + b.off) >= b.on;
+  }
+
+  // 물때 (층 tide: { low, high }): 썰물 low턴 → 밀물 high턴. 깊은 방(deep)은 밀물 때 물이 가슴까지 찬다.
+  function isHigh(s, turn) {
+    const w = floorOf(s).tide; if (!w || (w.stop && s.world.flags[w.stop])) return false;
+    const t = (turn == null ? s.turn : turn) - (s.floorTurn0 || 0);
+    return t >= 0 && t % (w.low + w.high) >= w.low;
   }
 
   // ───────── 효과 ─────────
@@ -150,6 +159,8 @@
       if (e.link) openDoor(s, e.link[0], e.link[1]);
       if (e.text) out.push(...e.text);
       if (e.sys) chat(s, 'sys', fill(s, pid, e.sys));
+      // 상대에게만 들리는 글 (다른 방이면 어느 방에서 났는지 {room}으로 알려 준다)
+      if (e.partnerText && s.mode !== 'solo' && present(s, other(pid))) log(s, other(pid), e.partnerText.map((t) => fill(s, pid, t).replace(/{room}/g, roomOf(s, s.players[pid].room).name)), 'event');
       if (e.npc) chat(s, 1, e.npc, true);
       if (e.pvar) { const [name, add] = e.pvar; const p = s.players[pid]; const before = p.vars[name] || 0; p.vars[name] = before + add; onPvar(s, pid, name, p.vars[name], out); }
       if (e.panel) s.panel[pid] = e.panel;
@@ -431,7 +442,7 @@
     for (const c of r.choices || []) {
       if (!test(s, pid, c.if)) continue;
       if (!c.repeat && s.world.flags[doneKey(s, pid, c)]) continue; // 한 번 고른 선택지는 숨긴다 (repeat만 남김)
-      res.actions.push({ key: 'c:' + c.id, label: c.label });
+      res.actions.push({ key: 'c:' + c.id, label: fill(s, pid, c.label) });
     }
     for (const c of f.anywhere || []) if (test(s, pid, c.if)) res.actions.push({ key: 'a:' + c.id, label: c.label });
     const step = stepToward(s, pid);
@@ -517,7 +528,7 @@
         const q = s.players[other(pid)];
         if (!q.waiting && q.room !== p.room) { log(s, pid, [`${U.ga(q.name)} 아직 오지 않았다. 함께 가야 한다.`], 'result'); if (!c.repeat) delete s.world.flags[doneKey(s, pid, c)]; return; }
       }
-      out.push(...(c.text || []));
+      out.push(...(c.text || []).map((t) => fill(s, pid, t)));
       apply(s, pid, c.effects, out);
       log(s, pid, out, 'result');
     }
@@ -586,6 +597,16 @@
     });
     // 온도계 신호 (층 6): 소리가 커지면 그것이 가까이 온다
     if (f.heatSignal && s.world.sound >= 2 && !s.encounter) log(s, 'all', ['온도계 바늘이 빨간 칸으로 넘어갔다. 저쪽 공기가 아지랑이처럼 흔들린다.'], 'danger');
+    if (f.tide) {
+      const high = isHigh(s);
+      if (high && !isHigh(s, s.turn - 1)) log(s, 'all', ['배수구에서 꾸르륵 소리가 나더니 물이 차오르기 시작했다.'], 'danger');
+      else if (!high && isHigh(s, s.turn + 1)) log(s, 'all', ['발밑 물이 미지근해진다. 곧 물이 찬다.'], 'event');
+      else if (!high && isHigh(s, s.turn - 1)) log(s, 'all', ['물이 빠져나간다. 타일 바닥이 다시 드러났다.'], 'event');
+      if (high) s.players.forEach((p, i) => {
+        if (!present(s, i) || p.npc || p.down || !p.room || !roomOf(s, p.room).deep) return;
+        stat(s, i, 'hp', -1); log(s, i, ['물이 가슴까지 찼다. 발이 바닥에 겨우 닿는다. 숨이 차다.'], 'danger');
+      });
+    }
     // 층 분위기 한 줄: 조용한 턴에 가끔, 같은 줄은 한 층에서 한 번만
     if (f.ambient && f.ambient.length && !s.encounter && !dark && s.turn % 2 === 0 && U.rng(s.turn * 17 + s.floor * 101)() < 0.4) {
       const seen = s.world.ambSeen || (s.world.ambSeen = {});
@@ -786,6 +807,7 @@
     if (!p.room) return { name: null };
     const r = roomOf(s, p.room);
     const dark = isDark(s) && f.blackout && !r.safe;
+    const flooded = f.tide && r.deep && isHigh(s);
     const inEnc = s.encounter && s.encounter.players.includes(pid);
     let name, light = r.light || 'lit', flicker = !!r.flicker;
     if (inEnc) {
@@ -795,6 +817,7 @@
     }
     let base = r.scene;
     for (const si of r.sceneIf || []) if (test(s, pid, si.if)) { base = si.scene; break; }
+    if (flooded) light = 'high';
     if (dark) { light = r.emergency ? 'emergency' : 'dark'; flicker = false; if (p.san <= SAN_GLITCH && f.encounters.main && f.encounters.main.sceneLow) return { name: f.encounters.main.sceneLow, dark: true, halluc: true }; }
     const torch = p.flags.torch && p.flags.torch >= s.turn && (light === 'dark' || light === 'emergency');
     const pickName = (b, l) => [b + '_' + l, b + '_lit', b].find((n) => BR.SCENE_SET.has(n));
@@ -832,11 +855,11 @@
     const f = floorOf(s);
     return {
       id: s.id, mode: s.mode, partnerKey: s.partnerKey, savedAt: s.savedAt,
-      floor: s.floor, floorTitle: f ? f.title : `층 ${s.floor}`, rooms: Object.keys(s.world.visited).length,
+      floor: s.floor, floorTitle: f ? f.title : BR.floorLabel(s.floor), rooms: Object.keys(s.world.visited).length,
       players: s.players.filter((p) => !p.absent).map((p) => ({ name: p.name, hp: p.hp, san: p.san, items: p.items.length, room: p.room && f && f.rooms[p.room] ? f.rooms[p.room].name : '' })),
       ended: s.ended,
     };
   }
 
-  BR.Engine = { camWatching, goalTargets, stepToward, newGame, act, choicesFor, sceneFor, exprFor, statusChips, goalText, summary, doorsOf, doorState, isDark, count, roomOf, floorOf, partnerHere, present, other, MAX_SLOTS, SAN_LOW, SAN_GLITCH, doorKey };
+  BR.Engine = { isHigh, camWatching, goalTargets, stepToward, newGame, act, choicesFor, sceneFor, exprFor, statusChips, goalText, summary, doorsOf, doorState, isDark, count, roomOf, floorOf, partnerHere, present, other, MAX_SLOTS, SAN_LOW, SAN_GLITCH, doorKey };
 })(window.BR);

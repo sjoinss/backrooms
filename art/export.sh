@@ -1,6 +1,6 @@
 #!/bin/bash
 # 모든 장면을 1× PNG로 내보내기 → ../assets/scenes/<name>.png
-S="C:/Users/daumIs/Downloads/test/backrooms/.claude/skills/pixelcore"
+S="$(cd "$(dirname "$0")/.." && pwd)/.claude/skills/pixelcore"
 export CHROME="C:/Program Files/Google/Chrome/Application/chrome.exe" PX_PORT=8125
 cd "$(dirname "$0")" && node gen-briefs.mjs >/dev/null && cd scenes
 for f in plans/*.json; do n=$(basename $f .json)

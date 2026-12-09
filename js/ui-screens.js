@@ -36,7 +36,7 @@
         el('nav', { 'aria-label': '메인 메뉴', class: 'menu' },
           el('button', { class: 'btn', type: 'button', onclick: go('solo') }, el('span', { text: '혼자 시작' })),
           el('button', { class: 'btn', type: 'button', onclick: go('coop') }, el('span', { text: '둘이 시작' })),
-          el('button', { class: 'btn', type: 'button', onclick: go('continue') }, el('span', { text: '이어하기' }), last ? el('small', { text: `${last.players.map((p) => p.name).join('·')} · 층 ${last.floor}` }) : null),
+          el('button', { class: 'btn', type: 'button', onclick: go('continue') }, el('span', { text: '이어하기' }), last ? el('small', { text: `${last.players.map((p) => p.name).join('·')} · ${BR.floorLabel(last.floor)}` }) : null),
           el('button', { class: 'btn', type: 'button', onclick: go('settings') }, el('span', { text: '설정' }))));
     },
     focus() { return this.root.querySelector('.menu .btn'); },

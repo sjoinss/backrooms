@@ -99,6 +99,17 @@ const scen = {
     await shot('panel-code');
     await ev(`BR.Notebook.open('notes')`); await shot('nb-notes-underline');
   },
+  async newfloors() {
+    await size(1280, 720); await open(); await ev(SEED_PHOTOS);
+    // 풀룸: 밀물 때 다이빙 풀, 썰물 때 레인
+    await ev(`(() => { const E = BR.Engine; const s = E.newGame({ mode: 'solo', names: ['도리','모모'] });
+      s.floor = 9; s.floorTurn0 = s.turn - 3; s.players[0].room = 'f9_lanes'; s.world.visited.f9_lanes = true;
+      BR.App.startSession({ mode:'solo', role:'local', state: s }); BR.App.session.changed(); return E.isHigh(s); })()`);
+    await shot('f9-high');
+    await ev(`(() => { const s = BR.App.session.state; s.floorTurn0 = s.turn; BR.App.session.changed(); })()`); await shot('f9-low');
+    await ev(`(() => { const E = BR.Engine; const s = BR.App.session.state; s.floor = 10; s.players[0].room = 'f10_fork2'; s.world.visited = { f10_entry: true, f10_fork1: true, f10_tunnel: true, f10_fork2: true }; BR.App.session.changed(); })()`);
+    await shot('f10-fork');
+  },
   async floor3() {
     await size(1280, 720); await open(); await ev(SEED_PHOTOS);
     await ev(`(() => { const E = BR.Engine; const s = E.newGame({ mode: 'solo', names: ['도리','모모'] });

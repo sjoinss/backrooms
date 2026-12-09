@@ -1,0 +1,605 @@
+{
+ "version": 1,
+ "size": [
+  136,
+  56
+ ],
+ "scene": [
+  136,
+  56
+ ],
+ "seed": 1,
+ "tones": "local",
+ "source": {
+  "kind": "brief"
+ },
+ "palette": {
+  "colors": [
+   985348,
+   1840398,
+   2761242,
+   3682344,
+   4603703,
+   1511176,
+   2629398,
+   3813414,
+   4997688,
+   6247756,
+   2168847,
+   3615778,
+   5128758,
+   6641998,
+   8221287,
+   6511950,
+   10261891,
+   14209212,
+   16775397,
+   16775398
+  ],
+  "ramps": {
+   "r1": [
+    985348,
+    1840398,
+    2761242,
+    3682344,
+    4603703
+   ],
+   "r2": [
+    1511176,
+    2629398,
+    3813414,
+    4997688,
+    6247756
+   ],
+   "r3": [
+    2168847,
+    3615778,
+    5128758,
+    6641998,
+    8221287
+   ],
+   "r4": [
+    6511950,
+    10261891,
+    14209212,
+    16775397,
+    16775398
+   ]
+  }
+ },
+ "planes": [
+  {
+   "name": "play",
+   "depth": 0,
+   "value": [
+    18,
+    94
+   ]
+  },
+  {
+   "name": "mid",
+   "depth": 1,
+   "value": [
+    31,
+    94
+   ]
+  }
+ ],
+ "shapes": [
+  {
+   "id": "ceil",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "outline": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0.632,
+      0.286
+     ],
+     [
+      0.368,
+      0.286
+     ]
+    ]
+   },
+   "form": {
+    "kind": "plane",
+    "pitch": -70,
+    "horizon": 0.286
+   },
+   "material": {
+    "ramp": "r1",
+    "body": 2,
+    "pattern": {
+     "cell": 0.14,
+     "kind": "tiles"
+    },
+    "cast": "none"
+   },
+   "tone": 2761242
+  },
+  {
+   "id": "floor",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "outline": [
+     [
+      0.368,
+      0.714
+     ],
+     [
+      0.632,
+      0.714
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      0,
+      1
+     ]
+    ]
+   },
+   "form": {
+    "kind": "plane",
+    "pitch": 70,
+    "horizon": 0.714
+   },
+   "material": {
+    "ramp": "r2",
+    "body": 2,
+    "pattern": {
+     "cell": 0.1,
+     "kind": "cells"
+    },
+    "cast": "none"
+   },
+   "tone": 3813414
+  },
+  {
+   "id": "wallL",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "outline": [
+     [
+      0,
+      0
+     ],
+     [
+      0.368,
+      0.286
+     ],
+     [
+      0.368,
+      0.714
+     ],
+     [
+      0,
+      1
+     ]
+    ]
+   },
+   "form": {
+    "kind": "plane",
+    "yaw": 65
+   },
+   "material": {
+    "ramp": "r3",
+    "body": 2,
+    "pattern": {
+     "cell": 0.08,
+     "kind": "marks"
+    },
+    "cast": "none"
+   },
+   "tone": 5128758
+  },
+  {
+   "id": "wallR",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "outline": [
+     [
+      1,
+      0
+     ],
+     [
+      0.632,
+      0.286
+     ],
+     [
+      0.632,
+      0.714
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "form": {
+    "kind": "plane",
+    "yaw": -65
+   },
+   "material": {
+    "ramp": "r3",
+    "body": 2,
+    "pattern": {
+     "cell": 0.08,
+     "kind": "marks"
+    },
+    "cast": "none"
+   },
+   "tone": 5128758
+  },
+  {
+   "id": "back",
+   "plane": "mid",
+   "role": "mass",
+   "shape": {
+    "box": [
+     0.368,
+     0.286,
+     0.264,
+     0.428
+    ]
+   },
+   "form": {
+    "kind": "flat"
+   },
+   "material": {
+    "ramp": "r3",
+    "body": 2,
+    "pattern": {
+     "cell": 0.08,
+     "kind": "marks"
+    },
+    "cast": "none"
+   },
+   "tone": 5128758
+  },
+  {
+   "id": "pp0",
+   "plane": "play",
+   "role": "accent",
+   "shape": {
+    "box": [
+     0.04,
+     0.3,
+     0.045,
+     0.07
+    ]
+   },
+   "form": {
+    "kind": "flat"
+   },
+   "material": {
+    "ramp": "r4",
+    "body": 2,
+    "pattern": {
+     "cell": 0.015,
+     "kind": "marks"
+    },
+    "cast": "form"
+   },
+   "tone": 14209212,
+   "group": "paper"
+  },
+  {
+   "id": "pp1",
+   "plane": "play",
+   "role": "accent",
+   "shape": {
+    "box": [
+     0.1,
+     0.42,
+     0.045,
+     0.07
+    ]
+   },
+   "form": {
+    "kind": "flat"
+   },
+   "material": {
+    "ramp": "r4",
+    "body": 2,
+    "pattern": {
+     "cell": 0.015,
+     "kind": "marks"
+    },
+    "cast": "form"
+   },
+   "tone": 14209212,
+   "group": "paper"
+  },
+  {
+   "id": "pp2",
+   "plane": "play",
+   "role": "accent",
+   "shape": {
+    "box": [
+     0.05,
+     0.56,
+     0.045,
+     0.07
+    ]
+   },
+   "form": {
+    "kind": "flat"
+   },
+   "material": {
+    "ramp": "r4",
+    "body": 2,
+    "pattern": {
+     "cell": 0.015,
+     "kind": "marks"
+    },
+    "cast": "form"
+   },
+   "tone": 14209212,
+   "group": "paper"
+  },
+  {
+   "id": "pp3",
+   "plane": "play",
+   "role": "accent",
+   "shape": {
+    "box": [
+     0.14,
+     0.62,
+     0.045,
+     0.07
+    ]
+   },
+   "form": {
+    "kind": "flat"
+   },
+   "material": {
+    "ramp": "r4",
+    "body": 2,
+    "pattern": {
+     "cell": 0.015,
+     "kind": "marks"
+    },
+    "cast": "form"
+   },
+   "tone": 14209212,
+   "group": "paper"
+  },
+  {
+   "id": "pp4",
+   "plane": "play",
+   "role": "accent",
+   "shape": {
+    "box": [
+     0.8,
+     0.28,
+     0.045,
+     0.07
+    ]
+   },
+   "form": {
+    "kind": "flat"
+   },
+   "material": {
+    "ramp": "r4",
+    "body": 2,
+    "pattern": {
+     "cell": 0.015,
+     "kind": "marks"
+    },
+    "cast": "form"
+   },
+   "tone": 14209212,
+   "group": "paper"
+  },
+  {
+   "id": "pp5",
+   "plane": "play",
+   "role": "accent",
+   "shape": {
+    "box": [
+     0.88,
+     0.4,
+     0.045,
+     0.07
+    ]
+   },
+   "form": {
+    "kind": "flat"
+   },
+   "material": {
+    "ramp": "r4",
+    "body": 2,
+    "pattern": {
+     "cell": 0.015,
+     "kind": "marks"
+    },
+    "cast": "form"
+   },
+   "tone": 14209212,
+   "group": "paper"
+  },
+  {
+   "id": "pp6",
+   "plane": "play",
+   "role": "accent",
+   "shape": {
+    "box": [
+     0.82,
+     0.54,
+     0.045,
+     0.07
+    ]
+   },
+   "form": {
+    "kind": "flat"
+   },
+   "material": {
+    "ramp": "r4",
+    "body": 2,
+    "pattern": {
+     "cell": 0.015,
+     "kind": "marks"
+    },
+    "cast": "form"
+   },
+   "tone": 14209212,
+   "group": "paper"
+  },
+  {
+   "id": "pp7",
+   "plane": "play",
+   "role": "accent",
+   "shape": {
+    "box": [
+     0.9,
+     0.6,
+     0.045,
+     0.07
+    ]
+   },
+   "form": {
+    "kind": "flat"
+   },
+   "material": {
+    "ramp": "r4",
+    "body": 2,
+    "pattern": {
+     "cell": 0.015,
+     "kind": "marks"
+    },
+    "cast": "form"
+   },
+   "tone": 14209212,
+   "group": "paper"
+  },
+  {
+   "id": "pp8",
+   "plane": "mid",
+   "role": "accent",
+   "shape": {
+    "box": [
+     0.44,
+     0.42,
+     0.045,
+     0.07
+    ]
+   },
+   "form": {
+    "kind": "flat"
+   },
+   "material": {
+    "ramp": "r4",
+    "body": 2,
+    "pattern": {
+     "cell": 0.015,
+     "kind": "marks"
+    },
+    "cast": "none"
+   },
+   "tone": 14209212,
+   "group": "paper"
+  },
+  {
+   "id": "pp9",
+   "plane": "mid",
+   "role": "accent",
+   "shape": {
+    "box": [
+     0.52,
+     0.5,
+     0.045,
+     0.07
+    ]
+   },
+   "form": {
+    "kind": "flat"
+   },
+   "material": {
+    "ramp": "r4",
+    "body": 2,
+    "pattern": {
+     "cell": 0.015,
+     "kind": "marks"
+    },
+    "cast": "none"
+   },
+   "tone": 14209212,
+   "group": "paper"
+  }
+ ],
+ "light": {
+  "key": {
+   "azimuth": 90,
+   "elevation": 70,
+   "behind": false,
+   "color": 15915696,
+   "intensity": 0.28
+  },
+  "fill": {
+   "near": 0.24,
+   "far": 0.3
+  },
+  "haze": {
+   "color": 1840656,
+   "from": 0.3,
+   "to": 0.55
+  },
+  "lamps": [
+   {
+    "plane": "play",
+    "color": 12096618,
+    "radius": 0.8,
+    "x": 0.5,
+    "y": 0.08
+   }
+  ],
+  "mirrors": []
+ },
+ "motion": [],
+ "regions": [
+  {
+   "name": "wallL",
+   "box": [
+    0,
+    0.1,
+    0.368,
+    0.8
+   ],
+   "shape": "wallL"
+  },
+  {
+   "name": "floor",
+   "box": [
+    0.1,
+    0.714,
+    0.8,
+    0.28600000000000003
+   ],
+   "shape": "floor"
+  },
+  {
+   "name": "back",
+   "box": [
+    0.368,
+    0.286,
+    0.264,
+    0.428
+   ],
+   "shape": "back"
+  }
+ ]
+}
