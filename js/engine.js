@@ -17,11 +17,12 @@
       createdAt: Date.now(), savedAt: Date.now(),
       floor: 0, turn: 0, quietTurns: 0, silentTurns: 0,
       world: { flags: {}, doors: {}, seen: {}, sound: 0, visited: {}, encUsed: {}, pins: {}, lastSafe: null, leftDown: false, noise: 0 },
-      players: [newPlayer(names[0] || '도리'), newPlayer(names[1] || '모모', mode === 'solo')],
+      players: [newPlayer(names[0] || '도리'), newPlayer(names[1] || '모모')],
       notes: {}, noteOrder: 0,
       log: [], chat: [], logSeq: 0,
       encounter: null, picks: {}, panel: {}, ended: null, pickDeadline: null,
     };
+    if (mode === 'solo') { s.players[1].active = false; s.players[1].absent = true; }
     startFloor(s, 0, true);
     return s;
   }
@@ -249,7 +250,7 @@
     const starts = s.mode === 'solo' ? [f.start.solo, f.start.solo] : f.start.coop;
     s.players.forEach((p, i) => {
       p.vars = {}; p.flags = {}; p.visits = {};
-      if (s.mode === 'solo' && i === 1) { p.room = p.active ? starts[0] : null; return; }
+      if (s.mode === 'solo' && i === 1) { p.room = null; return; } // 혼자: 두 번째 자리는 비어 있다
       p.room = null;
       if (p.waiting) { p.room = starts[i]; return; }
       enterRoom(s, i, starts[i], { arrive: true });
@@ -334,7 +335,11 @@
     if (s.encounter && s.encounter.players.includes(pid)) {
       res.encounter = true;
       const enc = f.encounters[s.encounter.key];
-      for (const o of enc.options) if (!o.needs || count(p, o.needs) > 0) res.actions.push({ key: 'enc:' + o.id, label: o.label });
+      for (const o of enc.options) {
+        if (o.coop && s.mode === 'solo') continue;
+        if (o.solo && s.mode !== 'solo') continue;
+        if (!o.needs || count(p, o.needs) > 0) res.actions.push({ key: 'enc:' + o.id, label: o.label });
+      }
       res.actions = res.actions.slice(0, 4);
       return res;
     }
@@ -546,7 +551,7 @@
       case 'give': return { changed: giveItem(s, pid, a.item, a.n, a.to) };
       case 'mark': if (s.notes[a.note]) { s.notes[a.note].mark = a.mark; return { changed: true }; } return { changed: false };
       case 'pin': { const t = String(a.text || '').trim().slice(0, 40); if (t) s.world.pins[a.room] = t; else delete s.world.pins[a.room]; return { changed: true }; }
-      case 'chat': { const t = String(a.text || '').trim(); if (!t) return { changed: false }; chat(s, pid, t); s.silentTurns = 0; if (s.mode === 'solo') npcReply(s, t); return { changed: true }; }
+      case 'chat': { const t = String(a.text || '').trim(); if (!t) return { changed: false }; chat(s, pid, t); s.silentTurns = 0; return { changed: true }; }
       default: return { changed: false };
     }
   }
@@ -640,7 +645,6 @@
 
   function statusChips(s, pid) {
     const p = s.players[pid], chips = [];
-    if (p.npc && !p.active) chips.push('무전');
     if (p.waiting) chips.push('기다림');
     if (p.down) chips.push('쓰러짐');
     if (p.flags.hanging) chips.push('매달림');
@@ -660,7 +664,7 @@
     return {
       id: s.id, mode: s.mode, partnerKey: s.partnerKey, savedAt: s.savedAt,
       floor: s.floor, floorTitle: f ? f.title : `층 ${s.floor}`, rooms: Object.keys(s.world.visited).length,
-      players: s.players.map((p) => ({ name: p.name, hp: p.hp, san: p.san, room: p.room && f && f.rooms[p.room] ? f.rooms[p.room].name : '', npc: p.npc })),
+      players: s.players.filter((p) => !p.absent).map((p) => ({ name: p.name, hp: p.hp, san: p.san, items: p.items.length, room: p.room && f && f.rooms[p.room] ? f.rooms[p.room].name : '' })),
       ended: s.ended,
     };
   }

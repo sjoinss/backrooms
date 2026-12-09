@@ -36,7 +36,7 @@ console.log('혼자 모드');
 const s = E.newGame({ mode: 'solo', names: ['도리', '모모'] });
 ok(s.players[0].room === 'f0_start', '층 0 시작 방');
 ok(E.count(s.players[0], 'almond') === 2 && E.count(s.players[0], 'flashlight') === 1, '아몬드워터 2병, 손전등');
-run(s, 0, ['c:note', 'c:radio', 'go:f0_wet', 'c:note', 'c:box', 'go:f0_arch', 'c:grope', 'go:f0_wet', 'go:f0_dark', 'c:note', 'go:f0_flicker', 'c:wait',
+run(s, 0, ['c:note', 'go:f0_wet', 'c:note', 'c:box', 'go:f0_arch', 'c:grope', 'go:f0_wet', 'go:f0_dark', 'c:note', 'go:f0_flicker', 'c:wait',
   'go:f0_doors', 'go:f0_dry', 'c:take', 'go:f0_red', 'c:peel']);
 ok(E.count(s.players[0], 'ladder_part') === 4, '사다리 부품 4개: ' + items(s, 0));
 E.act(s, 0, { type: 'use', item: 'ladder_part' });
@@ -56,8 +56,8 @@ ok(E.count(s.players[0], 'key1') === 4, '철문 열쇠 4개: ' + items(s, 0));
 // 어두운 통로에 두 번째로 들어오면 흉내 내는 것
 run(s, 0, ['go:f1_garA', 'go:f1_dark']);
 ok(s.encounter && s.encounter.key === 'mimic', '스킨스틸러 흉내 이벤트');
-E.act(s, 0, { type: 'pick', key: 'enc:ask' });
-ok(s.encounter && s.encounter.turnsLeft === 2, '확인 질문은 턴만 쓴다');
+E.act(s, 0, { type: 'pick', key: 'enc:who' });
+ok(s.encounter && s.encounter.turnsLeft === 2, '혼자: "누구냐고 묻는다"는 턴만 쓴다');
 E.act(s, 0, { type: 'pick', key: 'enc:hide' });
 ok(!s.encounter, '문 뒤로 숨어 피함');
 run(s, 0, ['go:f1_garA', 'go:f1_garB', 'go:f1_gate', 'c:unlock', 'c:again', 'go:f1_elev']);
@@ -67,7 +67,7 @@ ok(s.panel[0] === 'colors', '버튼 패널');
 E.act(s, 0, { type: 'pick', key: 'panel:' + JSON.stringify({ red: 3, blue: 2, yellow: 1, white: 4 }) });
 ok(s.world.flags.elev_open, '엘리베이터 코드');
 run(s, 0, ['c:ride']);
-ok(s.floor === 2 && s.players[1].active, '층 2 도착, 모모 합류');
+ok(s.floor === 2 && !s.players[1].active && !s.chat.some((c) => c.npc), '층 2 도착, 혼자 (NPC 없음)');
 
 run(s, 0, ['go:f2_west', 'go:f2_roomA', 'c:note', 'go:f2_west', 'go:f2_hub', 'go:f2_north', 'go:f2_roomB', 'c:note', 'go:f2_east', 'c:note', 'go:f2_hub']);
 ok(['n2_a', 'n2_b', 'n2_c'].every((n) => s.notes[n]), '층 2 쪽지 3장');

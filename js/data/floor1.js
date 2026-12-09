@@ -39,12 +39,13 @@
       mimic: {
         entity: 'skinstealer', scene: 'f1_skinstealer', once: true,
         text: ['복도 끝에서 모모가 손짓한다.', '말이 없다. 고개가 조금 기울어 있다.'],
-        textSolo: ['무전기에서 모모의 목소리가 나온다. 이상하게 높다.', '"이쪽이야. 빨리." 복도 끝에서 누군가 손짓한다.'],
+        textSolo: ['어둠 끝에서 누군가 이름을 부른다. 익숙한 목소리다.', '"이쪽이야. 빨리." 기둥 사이에서 누군가 손짓한다. 고개가 조금 기울어 있다.'],
         options: [
-          { id: 'follow', label: '모모에게 간다', wrong: { hp: -3, san: -3 }, text: ['가까이 갈수록 얼굴이 없다. 차가운 손이 손목을 쥔다.'] },
-          { id: 'ask', label: '채팅으로 확인 질문을 보낸다', neutral: true, effects: [{ sys: '{me}: 쪽지 첫 줄이 뭐였지?' }], text: ['대답이 없다. 손짓만 계속된다.'], textSolo: ['무전기에서 지직거리는 소리뿐이다. 대답이 없다.'] },
-          { id: 'hide', label: '문 뒤로 숨는다', correct: true },
-          { id: 'map', label: '수첩의 지도를 펼쳐 본다', neutral: true, text: ['지도 위 모모의 위치는 여기가 아니다.'], textSolo: ['무전기 속 모모는 아까 위층에 있다고 했다.'] },
+          { id: 'follow', label: '손짓하는 쪽으로 간다', wrong: { hp: -3, san: -3 }, text: ['가까이 갈수록 얼굴이 없다. 차가운 손이 손목을 쥔다.'] },
+          { id: 'ask', label: '채팅으로 확인 질문을 보낸다', coop: true, neutral: true, effects: [{ sys: '{me}: 쪽지 첫 줄이 뭐였지?' }], text: ['대답이 없다. 손짓만 계속된다.'] },
+          { id: 'who', label: '누구냐고 묻는다', solo: true, neutral: true, text: ['대답 대신 같은 말이 돌아온다. "이쪽이야. 빨리."'] },
+          { id: 'hide', label: '대답하지 않고 문 뒤로 숨는다', correct: true },
+          { id: 'map', label: '수첩의 지도를 펼쳐 본다', neutral: true, text: ['지도 위 모모의 위치는 여기가 아니다.'], textSolo: ['지도 위에는 나 하나뿐이다.'] },
         ],
         success: ['문 뒤에 몸을 붙인다. 발소리가 문 앞에서 멈췄다가 지나간다.', '손짓하던 것은 사라졌다.'],
         timeout: ['그것이 먼저 다가왔다. 모모의 얼굴이 아니다.'],
@@ -57,7 +58,6 @@
         textFirst: ['환기구가 끝나고 콘크리트 바닥에 떨어진다.', '차가운 형광등. 어디선가 물 떨어지는 소리.'],
         text: ['기둥에 낡은 비상구 표시가 붙어 있다. 초록빛이 희미하다.'],
         textIf: [{ if: { noNote: 'n1_1' }, text: ['기둥에 쪽지가 테이프로 붙어 있다.'] }],
-        enterOnce: [{ npc: '도리, 나 아직 위에 있어. 먼저 가. 무전은 될 거야.', solo: true }],
         choices: [
           { id: 'note', label: '기둥의 쪽지를 뗀다', if: { noNote: 'n1_1' }, effects: [{ note: 'n1_1' }], text: ['글씨가 이상하게 익숙하다. 어디서 본 것 같다.'] },
           { id: 'rest', label: '비상구 표시 아래 앉는다', if: { sanLt: 10 }, effects: [{ san: 1 }], text: ['초록빛이 손등에 닿는다. 조금 따뜻한 것 같다.'] },

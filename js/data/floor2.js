@@ -44,10 +44,9 @@
         textFirst: ['엘리베이터 문이 열리자 기계 소리가 밀려든다.', '형광등이 일정한 간격으로 꺼졌다 켜진다.'],
         text: ['방 한가운데 단말기가 있다. 화면에 커서가 깜박인다. 글자 세 칸.'],
         textIf: [{ if: { flag: 'term_ok' }, text: ['단말기 화면: "게이트 1".'] }],
-        enterOnce: [{ join: true, solo: true }],
         choices: [
           { id: 'term', label: '단말기에 글자를 입력한다', if: { noFlag: 'term_ok' }, effects: [{ panel: 'code' }] },
-          { id: 'rest', label: '불빛 아래 숨을 고른다', if: { sanLt: 10 }, effects: [{ san: 1 }], text: ['기계 소리 사이로 서로의 숨소리가 들린다.'] },
+          { id: 'rest', label: '불빛 아래 숨을 고른다', if: { sanLt: 10 }, effects: [{ san: 1 }], text: ['기계 소리 사이로 숨을 센다. 하나, 둘, 셋.'] },
         ],
       },
       f2_west: {

@@ -99,5 +99,27 @@ window.BR = window.BR || {};
   const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-  BR.util = { el, $, clear, hasJong, josa, ga, reul, eun, rng, glitchLine, fmtTime, shrinkPhoto, uid, clamp };
+  // 선 아이콘 (24×24, 장식이면 aria-hidden)
+  const ICONS = {
+    bottle: ['M10 3h4v3l2 3v11a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V9l2-3z', 'M8 13h8'],
+    bar: ['M3 9h18v6H3z', 'M8 9v6', 'M13 9v6'],
+    battery: ['M3 8h15v8H3z', 'M18 10.5h2.5v3H18', 'M6.5 10.5v3', 'M9.5 10.5v3'],
+    flashlight: ['M8 3h8v5l-2 3v9a1 1 0 0 1-1 1h-2a1 1 0 0 1-1-1v-9L8 8z', 'M8 6h8', 'M12 14v2'],
+    ladder: ['M8 3v18', 'M16 3v18', 'M8 7h8', 'M8 12h8', 'M8 17h8'],
+    part: ['M6 19L18 5', 'M4 17l4 4', 'M16 3l4 4'],
+    key: ['M11.5 12a3.5 3.5 0 1 1-7 0a3.5 3.5 0 0 1 7 0z', 'M11.5 12H21', 'M17 12v3', 'M20 12v2'],
+    note: ['M6 3h9l4 4v14H6z', 'M15 3v4h4', 'M9 12h7', 'M9 16h5'],
+    spray: ['M9 8h6v13H9z', 'M10 8V5h4v3', 'M16 4l3-1', 'M16 6h3', 'M16 8l3 1'],
+    jelly: ['M5 15a7 7 0 0 1 14 0v4H5z', 'M9 12h.01', 'M15 12h.01'],
+  };
+  function icon(name, label) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('class', 'icon');
+    if (label) { svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', label); } else svg.setAttribute('aria-hidden', 'true');
+    for (const d of ICONS[name] || ICONS.note) { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); svg.append(p); }
+    return svg;
+  }
+
+  BR.util = { icon, el, $, clear, hasJong, josa, ga, reul, eun, rng, glitchLine, fmtTime, shrinkPhoto, uid, clamp };
 })(window.BR);

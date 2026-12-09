@@ -19,20 +19,20 @@
       this.canvas = document.createElement('canvas');
       this.canvas.setAttribute('role', 'img');
       this.ctx = this.canvas.getContext('2d');
-      this.label = BR.util.el('span', { class: 'scene-label' });
-      box.append(this.canvas, this.label);
+      box.append(this.canvas);
       this.cur = null;
       this.ro = new ResizeObserver(() => this.layout());
-      this.ro.observe(document.documentElement);
+      this.ro.observe(box);
     }
     layout() {
+      // 목업: 데스크톱 136×56 ×5 = 680×280 (상자 높이에 맞춤), 모바일 130×56 ×3 = 390×168 (폭에 맞춤)
       const mobile = window.matchMedia('(max-width: 767px)').matches;
+      const stacked = window.matchMedia('(max-width: 1023px)').matches;
       const w = mobile ? MW : W;
-      // 캔버스가 부모를 밀어 넓히지 않도록 잠깐 0으로 두고 잰다
       this.canvas.style.width = '0px';
-      const doc = document.documentElement.clientWidth - 24, pw = this.box.parentElement.clientWidth || doc;
-      const avail = mobile ? document.documentElement.clientWidth : Math.max(w, Math.min(pw - 32, doc) - 2);
-      const k = Math.max(1, Math.min(5, Math.floor(avail / w)));
+      const bw = this.box.clientWidth || document.documentElement.clientWidth;
+      const bh = stacked ? Infinity : this.box.clientHeight;
+      const k = Math.max(1, Math.min(6, Math.floor(bw / w), Math.floor(bh / H)));
       if (this.canvas.width !== w) { this.canvas.width = w; this.canvas.height = H; }
       this.canvas.style.width = w * k + 'px';
       this.canvas.style.height = H * k + 'px';
@@ -44,7 +44,6 @@
       this.box.classList.toggle('flicker', !!sc.flicker);
       this.box.classList.toggle('danger', !!sc.danger);
       this.box.classList.toggle('shake', !!sc.halluc);
-      this.label.textContent = roomName || '';
       this.canvas.setAttribute('aria-label', roomName ? roomName + ' 장면' : '장면');
       if (!this.canvas.width) this.layout(); else this.draw();
     }

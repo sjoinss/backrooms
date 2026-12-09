@@ -46,7 +46,6 @@
         enterOnce: [{ give: 'almond', n: 2 }, { give: 'flashlight' }, { sys: '가방에 아몬드워터 두 병과 손전등이 있다.' }],
         choices: [
           { id: 'note', label: '벽의 쪽지를 뗀다', if: { noNote: 'n0_1' }, effects: [{ note: 'n0_1' }], text: ['종이가 눅눅하다. 볼펜으로 꾹꾹 눌러 쓴 글씨.'] },
-          { id: 'radio', label: '무전기를 켠다', if: { solo: true, noFlag: 'radio_on' }, effects: [{ flag: 'radio_on' }, { npc: '도리? 들려? 여기… 노란 방이야. 다 똑같아.' }, { npc: '쪽지 봤어? 깜박이는 데선 말하지 말래.' }], text: ['무전기가 지직거린다. 모모의 목소리.'] },
           { id: 'call', label: '모모를 부른다', if: { coop: true, noPflag: 'called' }, effects: [{ pflag: 'called' }, { sound: 1 }], text: ['목소리가 벽지에 먹힌다.', '멀리서 형광등이 한 번 깜박였다.'] },
           { id: 'rest', label: '벽에 기대 숨을 고른다', if: { sanLt: 10 }, effects: [{ san: 1 }], text: ['윙 소리에 귀가 익는다.'] },
         ],

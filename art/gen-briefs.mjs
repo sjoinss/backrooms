@@ -154,7 +154,8 @@ for (const light of ['lit', 'dim']) {
 }
 add('f0_red_lit', corridor({ pal: 'red', light: 'lit', extra: [P.stain(red, 0.25, 0.8, 0.3, 0.1)] }));
 add('f0_hall_dark', corridor({ pal: 'lobby', light: 'dark', extra: [P.stain(lob, 0.2, 0.78, 0.6, 0.18, 'water')] }));
-add('f0_bacteria', corridor({ pal: 'lobby', light: 'dim', backDoor: false, extra: [E.bacteria()] }));
+// 엔티티 장면은 배경만 만들고 엔티티는 entities.py가 픽셀 단위로 그려 합성한다
+add('f0_bacteria', corridor({ pal: 'lobby', light: 'dim', backDoor: false, extra: [P.stain(lob, 0.28, 0.84, 0.3, 0.08)] }));
 
 // 층 1
 const cars = (rowY = 0.58) => [P.car(gar, 0.02, rowY, 0.22, '#B23A2E', 'carR'), P.car(gar, 0.76, rowY, 0.22, '#3A5FA8', 'carB')];
@@ -165,7 +166,7 @@ for (const light of ['lit', 'dim', 'dark']) {
   add(`f1_gate_${light}`, corridor({ pal: 'garage', light, backDoor: false, extra: [P.steelDoor(gar), P.plate(gar)] }));
   add(`f1_elev_${light}`, corridor({ pal: 'garage', light, backDoor: false, extra: [P.elevator(gar), P.elevGap(gar), ...P.buttons(gar)] }));
 }
-add('f1_skinstealer', corridor({ pal: 'garage', light: 'lit', backDoor: false, extra: [P.pillar(gar, 0.3, 0.05, 'pil1'), P.pillar(gar, 0.65, 0.05, 'pil2'), E.skinstealer()] }));
+add('f1_skinstealer', corridor({ pal: 'garage', light: 'dim', backDoor: false, extra: [P.pillar(gar, 0.22, 0.05, 'pil1'), P.pillar(gar, 0.74, 0.05, 'pil2'), P.car(gar, 0.0, 0.6, 0.18, '#3A5FA8', 'carB')] }));
 
 // 층 2: lit / dark / emergency
 const emer = (light) => light === 'emergency' ? { lampsExtra: [{ x: 0.2, y: 0.12, radius: 0.6, color: '#8A4FC8', plane: 'play' }, { x: 0.8, y: 0.12, radius: 0.6, color: '#8A4FC8', plane: 'play' }] } : {};
@@ -178,8 +179,7 @@ for (const light of ['lit', 'dark', 'emergency']) {
   add(`f2_gate_${light}`, corridor({ pal: 'dark', light, backDoor: false, ...emer(light), extra: [P.gate(drk), ...emerShapes(light)] }));
   add(`f2_pipes_${light}`, corridor({ pal: 'dark', light, ...emer(light), extra: [...P.pipes(drk), ...emerShapes(light)] }));
 }
-add('f2_smiler', corridor({ pal: 'dark', light: 'dark', extra: [...E.smiler(1)] }));
-add('f2_smiler_many', corridor({ pal: 'dark', light: 'dark', extra: [...E.smiler(6)] }));
+add('f2_smiler', corridor({ pal: 'dark', light: 'dark', extra: [] }));
 
 // ── 쓰기 ──
 const filter = process.argv[2] ? new RegExp(process.argv[2]) : null;
@@ -195,5 +195,5 @@ for (const [name, brief] of Object.entries(SCENES)) {
   } catch (e) { console.error(name, String(e.stdout || ''), String(e.stderr || '')); }
   n++;
 }
-writeFileSync(path.join(OUT, 'scene-list.json'), JSON.stringify(Object.keys(SCENES)));
+writeFileSync(path.join(OUT, 'scene-list.json'), JSON.stringify([...Object.keys(SCENES), 'f2_smiler_many']));
 console.log(`briefs: ${n}`);

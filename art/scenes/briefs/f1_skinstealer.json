@@ -176,7 +176,7 @@
    "tone": "#E8F2F4",
    "form": "flat",
    "role": "light",
-   "emis": 110,
+   "emis": 50,
    "cast": "none"
   },
   {
@@ -191,7 +191,7 @@
    "tone": "#E8F2F4",
    "form": "flat",
    "role": "light",
-   "emis": 110,
+   "emis": 50,
    "cast": "none"
   },
   {
@@ -206,7 +206,7 @@
    "tone": "#E8F2F4",
    "form": "flat",
    "role": "light",
-   "emis": 110,
+   "emis": 50,
    "cast": "none"
   },
   {
@@ -221,7 +221,7 @@
    "tone": "#E8F2F4",
    "form": "flat",
    "role": "light",
-   "emis": 110,
+   "emis": 50,
    "cast": "none"
   },
   {
@@ -236,7 +236,7 @@
    "tone": "#E8F2F4",
    "form": "flat",
    "role": "light",
-   "emis": 110,
+   "emis": 50,
    "cast": "none"
   },
   {
@@ -251,14 +251,14 @@
    "tone": "#E8F2F4",
    "form": "flat",
    "role": "light",
-   "emis": 110,
+   "emis": 50,
    "cast": "none"
   },
   {
    "id": "pil1",
    "plane": "play",
    "box": [
-    0.3,
+    0.22,
     0.1,
     0.05,
     0.86
@@ -279,7 +279,7 @@
    "id": "pil2",
    "plane": "play",
    "box": [
-    0.65,
+    0.74,
     0.1,
     0.05,
     0.86
@@ -297,73 +297,39 @@
    "group": "pillar"
   },
   {
-   "id": "skinstealer",
+   "id": "carB",
    "plane": "play",
    "outline": [
     [
-     0.4617,
-     0.2752
+     0,
+     0.73
     ],
     [
-     0.4924,
-     0.2242
+     0.0324,
+     0.63
     ],
     [
-     0.5077,
-     0.2582
+     0.135,
+     0.6
     ],
     [
-     0.523,
-     0.3262
+     0.18,
+     0.7
     ],
     [
-     0.5383,
-     0.5302
+     0.18,
+     0.84
     ],
     [
-     0.5306,
-     0.6662
-    ],
-    [
-     0.523,
-     0.86
-    ],
-    [
-     0.5046,
-     0.86
-    ],
-    [
-     0.5,
-     0.6662
-    ],
-    [
-     0.4954,
-     0.86
-    ],
-    [
-     0.477,
-     0.86
-    ],
-    [
-     0.4694,
-     0.6662
-    ],
-    [
-     0.4617,
-     0.5302
-    ],
-    [
-     0.4694,
-     0.3602
-    ],
-    [
-     0.4541,
-     0.3262
+     0,
+     0.84
     ]
    ],
-   "tone": "#CFC8BC",
+   "tone": "#3A5FA8",
    "form": "relief",
-   "role": "mass"
+   "pattern": "none",
+   "role": "mass",
+   "group": "car"
   }
  ],
  "light": {
@@ -372,14 +338,14 @@
    "elevation": 70,
    "behind": false,
    "color": "#E8F4F8",
-   "intensity": 0.5
+   "intensity": 0.28
   },
   "fill": {
-   "near": 0.4,
-   "far": 0.46
+   "near": 0.24,
+   "far": 0.3
   },
   "haze": {
-   "color": "#9AA4A8",
+   "color": "#3E403E",
    "from": 0.3,
    "to": 0.55
   },
@@ -387,14 +353,14 @@
    {
     "x": 0.4,
     "y": 0.085,
-    "radius": 0.5,
+    "radius": 0.3,
     "color": "#E8F2F4",
     "plane": "play"
    },
    {
     "x": 0.6,
     "y": 0.085,
-    "radius": 0.5,
+    "radius": 0.3,
     "color": "#E8F2F4",
     "plane": "play"
    }

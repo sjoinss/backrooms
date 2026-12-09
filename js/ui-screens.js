@@ -1,209 +1,160 @@
-// 시작 밖의 화면들: 이어하기, 로비, 표정 사진, 설정, 끝
+// 시작 · 로비 · 표정 사진 · 이어하기 · 설정 · 끝 (목업 Main / Lobby / Expressions / Continue)
 (function (BR) {
   'use strict';
   const U = BR.util, el = U.el, E = BR.Engine;
   const App = () => BR.App;
-  const MODE_LABEL = { solo: '혼자', coop: '둘이', hotseat: '번갈아' };
+  const MODE = { solo: '혼자', coop: '둘이', hotseat: '번갈아' };
 
-  function head(title, id, back) {
-    return el('div', { class: 'page-head' },
-      el('button', { class: 'btn ghost small', onclick: back || (() => App().show('main')) }, '← 처음으로'),
-      el('h1', { id, text: title }));
+  const back = (text, fn) => el('button', { class: 'back', type: 'button', onclick: fn }, text);
+  const photoOf = (src, name, cls) => el('span', { class: 'photo' + (cls ? ' ' + cls : '') }, src ? el('img', { src, alt: name + ' 사진' }) : el('span', { 'aria-hidden': 'true', text: (name || '?').slice(0, 1) }));
+  function when(t) {
+    const d = new Date(t), now = new Date();
+    const p = (n) => String(n).padStart(2, '0');
+    const day = Math.round((new Date(now.toDateString()) - new Date(d.toDateString())) / 864e5);
+    const hm = `${p(d.getHours())}:${p(d.getMinutes())}`;
+    return day === 0 ? `오늘 ${hm}` : day === 1 ? `어제 ${hm}` : `${d.getMonth() + 1}월 ${d.getDate()}일`;
+  }
+  async function upload(pid, expr, file) {
+    const data = await U.shrinkPhoto(file);
+    const p = BR.Save.profile(pid); p.photos[expr] = data;
+    if (!BR.Save.setProfile(pid, p)) throw new Error('저장 공간이 부족해요. 다른 사진을 지워 주세요.');
+  }
+  function fileButton(label, onFile, extra) {
+    const input = el('input', { type: 'file', accept: 'image/*', 'aria-label': label });
+    input.addEventListener('change', () => { const f = input.files && input.files[0]; if (f) onFile(f); input.value = ''; });
+    return el('span', Object.assign({ class: 'btn file-btn' }, extra || {}), label, input);
   }
 
-  // ───────── 표정 사진 칸 ─────────
-  function photoSlots(pid, ids, onChange) {
-    const prof = BR.Save.profile(pid);
-    const wrap = el('div', { class: ids.length > 4 ? 'slots all' : 'slots' });
-    const err = el('p', { class: 'muted warn-text', role: 'alert' });
-    for (const id of ids) {
-      const ex = BR.EXPRESSIONS.find((x) => x.id === id);
-      const src = prof.photos[id];
-      const ph = el('div', { class: 'ph' }, src ? el('img', { src, alt: `${ex.label} 표정 사진` }) : el('span', { text: ex.required ? '필수' : '기본 사진' }));
-      const input = el('input', { type: 'file', accept: 'image/*', 'aria-label': `${ex.label} 사진 등록` });
-      input.addEventListener('change', async () => {
-        const f = input.files && input.files[0]; if (!f) return;
-        try {
-          const data = await U.shrinkPhoto(f);
-          const p = BR.Save.profile(pid); p.photos[id] = data;
-          if (!BR.Save.setProfile(pid, p)) throw new Error('저장 공간이 부족해요. 다른 사진을 지워 주세요.');
-          err.textContent = ''; onChange();
-        } catch (e) { err.textContent = e.message; }
-      });
-      const actions = el('div', { class: 'row' },
-        el('span', { class: 'btn small file-btn' }, src ? '바꾸기' : '사진 등록', input),
-        src ? el('button', { class: 'btn small ghost', 'aria-label': `${ex.label} 사진 지우기`, onclick: () => { const p = BR.Save.profile(pid); delete p.photos[id]; BR.Save.setProfile(pid, p); onChange(); } }, '지우기') : null);
-      wrap.append(el('div', { class: 'slot' }, ph, el('span', { class: 'name' }, ex.label, ex.required ? el('span', { class: 'req', text: ' *' }) : null), actions));
-    }
-    return el('div', { class: 'stack' }, wrap, err);
-  }
-
-  function nameField(pid, onChange) {
-    const prof = BR.Save.profile(pid);
-    const id = 'name-' + pid;
-    const input = el('input', { type: 'text', id, maxlength: 10, value: prof.name, autocomplete: 'off' });
-    input.addEventListener('input', () => { const p = BR.Save.profile(pid); p.name = input.value.trim() || (pid === 0 ? '도리' : '모모'); BR.Save.setProfile(pid, p); if (onChange) onChange(); });
-    return el('div', { class: 'field' }, el('label', { for: id, text: '이름' }), input);
-  }
-
-  // ───────── 이어하기 ─────────
-  const Continue = {
-    root: U.$('#continue'),
-    confirmId: null,
+  // ───────── 시작 ─────────
+  const Main = {
+    root: U.$('#main'),
     render() {
-      const list = BR.Save.list();
-      const page = el('div', { class: 'page' }, head('이어하기', 'continue-h'));
-      if (!list.length) {
-        page.append(el('div', { class: 'notice' }, el('p', { text: '저장 없음' })));
-      } else {
-        const ul = el('ul', { class: 'save-list' });
-        for (const s of list) {
-          const btns = el('div', { class: 'row' });
-          if (s.ended) btns.append(el('span', { class: 'chip', text: '끝까지 감' }));
-          else if (s.mode === 'coop') {
-            btns.append(el('button', { class: 'btn primary', onclick: () => this.open(s, 'coop') }, '둘이 이어하기'));
-            btns.append(el('button', { class: 'btn', onclick: () => this.open(s, 'alone') }, '혼자 이어하기'));
-          } else btns.append(el('button', { class: 'btn primary', onclick: () => this.open(s) }, '이어하기'));
-          if (this.confirmId === s.id) btns.append(el('button', { class: 'btn danger', onclick: () => { BR.Save.remove(s.id); this.confirmId = null; this.render(); } }, '정말 지우기'));
-          else btns.append(el('button', { class: 'btn ghost', onclick: () => { this.confirmId = s.id; this.render(); } }, '지우기'));
-          ul.append(el('li', { class: 'save-item' },
-            el('h2', { text: s.floorTitle }),
-            el('div', { class: 'save-meta' },
-              el('span', { text: MODE_LABEL[s.mode] || s.mode }),
-              el('span', { text: `방 ${s.rooms}곳` }),
-              el('span', { text: U.fmtTime(s.savedAt) })),
-            el('div', { class: 'save-meta' }, ...s.players.filter((p) => !p.npc || p.room).map((p) => el('span', { text: `${p.name} 체력 ${p.hp}/10 · 정신력 ${p.san}/10${p.room ? ' · ' + p.room : ''}` }))),
-            btns));
-        }
-        page.append(ul);
-      }
-      U.clear(this.root).append(page);
+      const last = BR.Save.list().find((x) => !x.ended);
+      const go = (k) => () => (k === 'solo' || k === 'coop' ? App().show('lobby', { mode: k }) : App().show(k));
+      U.clear(this.root).append(
+        el('h1', { class: 'title', text: '백룸 탐사' }),
+        el('nav', { 'aria-label': '메인 메뉴', class: 'menu' },
+          el('button', { class: 'btn primary', type: 'button', onclick: go('solo') }, el('span', { text: '혼자 시작' })),
+          el('button', { class: 'btn', type: 'button', onclick: go('coop') }, el('span', { text: '둘이 시작' })),
+          el('button', { class: 'btn', type: 'button', onclick: go('continue') }, el('span', { text: '이어하기' }), last ? el('small', { text: `${last.players.map((p) => p.name).join('·')} · 층 ${last.floor}` }) : null),
+          el('button', { class: 'btn', type: 'button', onclick: go('settings') }, el('span', { text: '설정' }))));
     },
-    open(sum, how) {
-      const state = BR.Save.load(sum.id);
-      if (!state) { App().say('저장을 읽지 못했어요.'); return; }
-      if (sum.mode === 'coop' && how === 'coop') { App().show('lobby', { mode: 'coop', resume: state, myPid: sum.myPid || 0 }); return; }
-      if (sum.mode === 'coop' && how === 'alone') {
-        const me = sum.myPid || 0, q = state.players[E.other(me)];
-        q.waiting = true; state.picks = {}; state.pickDeadline = null;
-        if (state.encounter) state.encounter.players = state.encounter.players.filter((i) => i === me);
-        App().startSession({ mode: 'coop', role: 'local', state, me });
-        return;
-      }
-      App().startSession({ mode: state.mode, role: 'local', state });
-    },
+    focus() { return this.root.querySelector('.menu .btn'); },
   };
 
   // ───────── 로비 ─────────
   const Lobby = {
     root: U.$('#lobby'),
-    opts: { mode: 'solo' },
-    tab: 'host',
-    link: null, offer: '', answer: '', partner: null, partnerPhotos: {}, partnerSaves: [], status: '', error: '', merge: null,
+    opts: { mode: 'solo' }, tab: 'host', hotseat: false, sel: [ 'base', 'base' ],
+    link: null, offer: '', answer: '', partner: null, partnerPhotos: {}, partnerSaves: [], error: '', merge: null, photoErr: '',
     render(opts) {
       if (opts) {
-        if (this.link && opts !== this.opts) { this.link.close(); this.link = null; }
-        this.opts = opts; this.offer = ''; this.answer = ''; this.partner = null; this.partnerPhotos = {}; this.error = ''; this.status = ''; this.merge = null;
-        this.tab = opts.resume ? 'host' : (this.tab || 'host');
+        if (this.link) { this.link.close(); this.link = null; }
+        Object.assign(this, { opts, tab: 'host', hotseat: false, offer: '', answer: '', partner: null, partnerPhotos: {}, error: '', merge: null, photoErr: '' });
       }
-      const o = this.opts;
-      const title = o.resume ? '둘이 이어하기' : o.mode === 'solo' ? '혼자 시작' : '둘이 시작';
-      const page = el('div', { class: 'page' }, head(title, 'lobby-h', () => { if (this.link) { this.link.close(); this.link = null; } App().show('main'); }));
-      const grid = el('div', { class: 'lobby-grid' });
-      const rerender = () => this.render();
-
-      // 나
-      grid.append(el('section', { class: 'card', 'aria-labelledby': 'me-h' },
-        el('h2', { id: 'me-h', text: o.mode === 'coop' && this.tab === 'hotseat' ? '첫 번째 사람' : '나' }),
-        el('div', { class: 'stack' }, nameField(0), photoSlots(0, BR.LOBBY_EXPR, rerender),
-          el('div', { class: 'row' }, el('button', { class: 'btn', onclick: () => App().show('expressions', { pid: 0 }) }, '표정 더 설정')))));
-
-      if (o.mode === 'coop') grid.append(this.coopCard());
-      page.append(grid);
-
-      // 시작
+      const o = this.opts, coop = o.mode === 'coop';
+      const title = o.resume ? '둘이 이어하기' : coop ? '둘이 시작' : '혼자 시작';
+      const row = el('div', { class: 'lobby-row' }, this.profile(0, coop && this.hotseat ? '첫 번째 사람' : '내 프로필'));
+      if (coop) row.append(this.hotseat ? this.profile(1, '두 번째 사람', true) : this.connect());
       const can = this.canStart();
-      const startRow = el('div', { class: 'row', style: { marginTop: '20px' } });
-      if (!(o.mode === 'coop' && this.tab === 'join')) {
-        startRow.append(el('button', { class: 'btn primary', disabled: !can.ok, onclick: () => this.start() }, '시작'));
-        if (!can.ok) startRow.append(el('span', { class: 'muted', text: can.why }));
-      }
-      page.append(startRow);
+      const st = this.statusText(can);
+      const acts = el('div', { class: 'acts' });
+      if (coop && !o.resume) acts.append(el('button', { class: 'btn', type: 'button', 'aria-pressed': String(this.hotseat), onclick: () => { if (this.link) { this.link.close(); this.link = null; } this.hotseat = !this.hotseat; this.offer = this.answer = ''; this.partner = null; this.error = ''; this.render(); } }, this.hotseat ? '연결해서 하기' : '한 화면에서 번갈아'));
+      if (!(coop && !this.hotseat && this.tab === 'join')) acts.append(el('button', { class: 'btn primary', type: 'button', disabled: !can.ok, 'aria-describedby': 'lobby-st', onclick: () => this.start() }, '시작'));
+      const page = el('div', { class: 'sub' },
+        back('← 처음으로', () => { if (this.link) { this.link.close(); this.link = null; } App().show('main'); }),
+        el('div', { class: 'sub-main' }, el('h1', { id: 'lobby-h', text: title }), row,
+          el('div', { class: 'statusbar', role: 'status' }, el('span', { class: 'st', id: 'lobby-st' }, el('i', { class: 'dot ' + st.dot }), st.text), acts)));
       U.clear(this.root).append(page);
+    },
+    statusText(can) {
+      const o = this.opts;
+      if (o.mode === 'coop' && !this.hotseat) {
+        const s = this.link ? this.link.status : 'idle';
+        if (s === 'open') return { dot: 'on', text: this.partner ? `연결됨 · ${this.partner.name}` : '연결됨' };
+        if (s === 'lost') return { dot: 'err', text: '연결이 끊겼어요' };
+        if (!can.ok && can.why && !this.link) return { dot: '', text: can.why };
+        return { dot: '', text: { making: '코드 만드는 중…', waiting: '연결 대기 중', connecting: '연결하는 중…' }[s] || '연결 대기 중' };
+      }
+      return can.ok ? { dot: 'on', text: '준비됨' } : { dot: '', text: can.why };
+    },
+    profile(pid, heading, second) {
+      const prof = BR.Save.profile(pid);
+      const id = 'name-' + pid;
+      const name = el('input', { class: 'input', type: 'text', id, maxlength: 10, value: prof.name, autocomplete: 'off' });
+      name.addEventListener('change', () => { const p = BR.Save.profile(pid); p.name = name.value.trim() || (pid === 0 ? '도리' : '모모'); BR.Save.setProfile(pid, p); });
+      const thumbs = el('ul', { class: 'thumbs', 'aria-label': '표정 사진' });
+      for (const ex of BR.LOBBY_EXPR) {
+        const e = BR.EXPRESSIONS.find((x) => x.id === ex);
+        thumbs.append(el('li', {},
+          el('button', { class: 'thumb', type: 'button', 'aria-pressed': String(this.sel[pid] === ex), 'aria-label': `${e.label} 사진 고르기`, onclick: () => { this.sel[pid] = ex; this.render(); } }, photoOf(prof.photos[ex] || (ex !== 'base' ? null : null), prof.name)),
+          el('span', { class: 'cap', text: e.label + (e.required ? ' *' : '') })));
+      }
+      const selE = BR.EXPRESSIONS.find((x) => x.id === this.sel[pid]);
+      const btns = el('div', { class: 'seg' },
+        fileButton(`사진 등록${this.sel[pid] !== 'base' ? ' · ' + selE.label : ''}`, async (f) => { try { await upload(pid, this.sel[pid], f); this.photoErr = ''; } catch (e) { this.photoErr = e.message; } this.render(); }),
+        el('button', { class: 'btn', type: 'button', onclick: () => App().show('expressions', { pid }) }, '표정 더 설정'));
+      return el('section', { class: 'card strong profile', 'aria-labelledby': 'pf' + pid },
+        el('h2', { id: 'pf' + pid, text: heading }),
+        el('div', { class: 'field' }, el('label', { for: id, text: '이름' }), name),
+        thumbs, btns,
+        this.photoErr ? el('p', { class: 'warn-text', role: 'alert', text: this.photoErr }) : null);
+    },
+    connect() {
+      const card = el('section', { class: 'card connect', 'aria-labelledby': 'cn' }, el('h2', { id: 'cn', text: '연결' }));
+      if (!BR.Net.supported) { card.append(el('p', { class: 'notice err', text: '이 브라우저는 연결 기능(WebRTC)을 지원하지 않아요. 한 화면에서 번갈아 할 수 있어요.' })); return card; }
+      const pickTab = (k) => async () => {
+        if (this.tab === k && (k === 'join' || this.offer)) return;
+        if (this.link) { this.link.close(); this.link = null; }
+        this.tab = k; this.offer = this.answer = ''; this.partner = null; this.error = '';
+        if (k === 'host') await this.makeOffer(); else this.render();
+      };
+      card.append(el('div', { class: 'seg', role: 'group', 'aria-label': '연결 방법' },
+        el('button', { class: 'btn' + (this.tab === 'host' && this.offer ? ' primary' : ''), type: 'button', 'aria-pressed': String(this.tab === 'host'), onclick: pickTab('host') }, '방 만들기'),
+        el('button', { class: 'btn' + (this.tab === 'join' ? ' primary' : ''), type: 'button', 'aria-pressed': String(this.tab === 'join'), onclick: pickTab('join') }, '방 들어가기')));
+      const mine = this.tab === 'host' ? this.offer : this.answer;
+      const copy = el('button', { class: 'btn', type: 'button', disabled: !mine, onclick: async () => { try { await navigator.clipboard.writeText(mine); App().say('복사했어요'); } catch (e) { App().say('복사하지 못했어요. 코드를 길게 눌러 복사해 주세요.'); } } }, '복사');
+      const myBox = el('div', { class: 'field' }, el('span', { class: 'label', id: 'my-code-l', text: '내 코드' }),
+        el('div', { class: 'code' + (mine ? '' : ' empty'), tabindex: mine ? '0' : null, 'aria-labelledby': 'my-code-l', text: mine || (this.tab === 'host' ? '방 만들기를 누르면 생겨요' : '상대의 코드를 넣으면 생겨요') }),
+        el('div', { class: 'seg' }, copy));
+      const theirs = el('textarea', { class: 'input', id: 'their-code', rows: 2, placeholder: '붙여 넣기' });
+      const go = el('button', { class: 'btn primary', type: 'button', disabled: (this.tab === 'host' && !this.offer) || (this.tab === 'join' && !!this.answer) || (this.link && this.link.status === 'open'),
+        onclick: () => (this.tab === 'host' ? this.acceptAnswer(theirs.value) : this.makeAnswer(theirs.value)) }, this.tab === 'host' ? '연결' : '내 코드 만들기');
+      const theirBox = el('div', { class: 'field' }, el('label', { for: 'their-code', text: '상대의 코드' }), theirs, el('div', { class: 'seg' }, go));
+      if (this.tab === 'host') card.append(myBox, theirBox); else card.append(theirBox, myBox);
+      if (this.error) card.append(el('p', { class: 'notice err', role: 'alert', text: this.error }));
+      if (this.tab === 'join' && this.link && this.link.status === 'open') card.append(el('p', { class: 'muted', text: '방 만든 사람이 시작하면 바로 들어가요.' }));
+      if (this.merge && !this.merge.decided) {
+        const m = this.merge;
+        card.append(el('div', { class: 'notice', role: 'alert' },
+          el('p', { text: `두 사람의 저장이 달라요. 내 기록 ${when(m.mine)} · ${this.partner.name}의 기록 ${when(m.theirs)}` }),
+          el('div', { class: 'seg', style: { marginTop: '10px' } },
+            el('button', { class: 'btn primary', type: 'button', onclick: () => this.decideMerge(true) }, `더 나중 기록(${when(Math.max(m.mine, m.theirs))})에 맞추기`),
+            el('button', { class: 'btn', type: 'button', onclick: () => this.decideMerge(false) }, `${m.mine >= m.theirs ? '상대' : '내'} 기록으로 하기`))));
+      }
+      return card;
     },
     hasBase(pid) { return !!BR.Save.profile(pid).photos.base; },
     canStart() {
       const o = this.opts;
-      if (!this.hasBase(0)) return { ok: false, why: '기본 사진을 등록해 주세요.' };
+      if (!this.hasBase(0)) return { ok: false, why: '기본 사진을 등록해 주세요' };
       if (o.mode === 'solo') return { ok: true };
-      if (this.tab === 'hotseat') return this.hasBase(1) ? { ok: true } : { ok: false, why: '두 번째 사람의 기본 사진을 등록해 주세요.' };
+      if (this.hotseat) return this.hasBase(1) ? { ok: true } : { ok: false, why: '두 번째 사람의 기본 사진을 등록해 주세요' };
       if (this.tab === 'host') {
-        if (!this.link || this.link.status !== 'open' || !this.partner) return { ok: false, why: '상대와 연결되면 시작할 수 있어요.' };
-        if (this.merge && !this.merge.decided) return { ok: false, why: '저장 기록을 먼저 골라 주세요.' };
+        if (!this.link || this.link.status !== 'open' || !this.partner) return { ok: false, why: '' };
+        if (this.merge && !this.merge.decided) return { ok: false, why: '저장 기록을 먼저 골라 주세요' };
         return { ok: true };
       }
       return { ok: false, why: '' };
     },
-    coopCard() {
-      const card = el('section', { class: 'card', 'aria-labelledby': 'with-h' }, el('h2', { id: 'with-h', text: '함께하기' }));
-      const tabs = el('div', { class: 'tabs', role: 'group', 'aria-label': '연결 방법' });
-      const tabDefs = this.opts.resume ? [['host', '방 만들기'], ['join', '들어가기']] : [['host', '방 만들기'], ['join', '들어가기'], ['hotseat', '한 화면에서 번갈아']];
-      for (const [k, label] of tabDefs) tabs.append(el('button', { class: 'btn small', 'aria-pressed': String(this.tab === k), onclick: () => { if (this.link) { this.link.close(); this.link = null; } this.tab = k; this.offer = this.answer = ''; this.partner = null; this.error = ''; this.render(); } }, label));
-      card.append(tabs);
-      if (!BR.Net.supported && this.tab !== 'hotseat') card.append(el('p', { class: 'notice err', text: '이 브라우저는 연결 기능(WebRTC)을 지원하지 않아요. 한 화면에서 번갈아 할 수 있어요.' }));
-      if (this.tab === 'hotseat') {
-        card.append(el('h3', { text: '두 번째 사람', style: { fontSize: '16px', margin: '8px 0' } }), el('div', { class: 'stack' }, nameField(1), photoSlots(1, BR.LOBBY_EXPR, () => this.render()),
-          el('div', { class: 'row' }, el('button', { class: 'btn', onclick: () => App().show('expressions', { pid: 1 }) }, '표정 더 설정'))));
-        return card;
-      }
-      const box = el('div', { class: 'code-box' });
-      const copyBtn = (ta) => el('button', { class: 'btn small', onclick: async () => { try { await navigator.clipboard.writeText(ta.value); App().say('복사했어요'); } catch (e) { ta.select(); } } }, '복사');
-      if (this.tab === 'host') {
-        if (!this.offer) box.append(el('button', { class: 'btn primary', onclick: () => this.makeOffer() }, '코드 만들기'));
-        else {
-          const ta = el('textarea', { id: 'offer', readonly: true, rows: 3 }); ta.value = this.offer;
-          const ans = el('textarea', { id: 'answer-in', rows: 3, placeholder: '상대가 보낸 답장 코드' });
-          box.append(el('div', { class: 'field' }, el('label', { for: 'offer', text: '보낼 코드' }), ta), el('div', { class: 'row' }, copyBtn(ta)),
-            el('div', { class: 'field' }, el('label', { for: 'answer-in', text: '받은 답장 코드' }), ans),
-            el('div', { class: 'row' }, el('button', { class: 'btn primary', disabled: this.link && this.link.status === 'open', onclick: () => this.acceptAnswer(ans.value) }, '연결')));
-        }
-      } else {
-        const inp = el('textarea', { id: 'offer-in', rows: 3, placeholder: '방 만든 사람이 보낸 코드' });
-        box.append(el('div', { class: 'field' }, el('label', { for: 'offer-in', text: '받은 방 코드' }), inp),
-          el('div', { class: 'row' }, el('button', { class: 'btn primary', disabled: !!this.answer, onclick: () => this.makeAnswer(inp.value) }, '답장 코드 만들기')));
-        if (this.answer) {
-          const ta = el('textarea', { id: 'answer', readonly: true, rows: 3 }); ta.value = this.answer;
-          box.append(el('div', { class: 'field' }, el('label', { for: 'answer', text: '돌려보낼 코드' }), ta), el('div', { class: 'row' }, copyBtn(ta)));
-        }
-      }
-      card.append(box);
-      const st = this.link ? this.link.status : 'idle';
-      const stText = { idle: '연결 안 됨', making: '코드 만드는 중…', waiting: '답장을 기다리는 중', connecting: '연결하는 중…', open: this.partner ? `연결됨 · ${this.partner.name}` : '연결됨', lost: '연결이 끊겼어요', closed: '연결 안 됨' }[st];
-      card.append(el('p', { class: 'status' + (st === 'open' ? ' on' : st === 'lost' ? ' err' : ''), role: 'status', text: stText }));
-      if (this.tab === 'join' && st === 'open') card.append(el('p', { class: 'muted', text: '방 만든 사람이 시작하면 바로 들어가요.' }));
-      if (this.error) card.append(el('p', { class: 'notice err', role: 'alert', text: this.error }));
-      if (this.merge && !this.merge.decided) {
-        const m = this.merge;
-        card.append(el('div', { class: 'notice', role: 'alert' },
-          el('p', { text: `두 사람의 저장이 달라요. 내 기록 ${U.fmtTime(m.mine)} · ${this.partner.name}의 기록 ${U.fmtTime(m.theirs)}` }),
-          el('div', { class: 'row', style: { marginTop: '8px' } },
-            el('button', { class: 'btn primary', onclick: () => this.decideMerge(true) }, `더 나중 기록(${U.fmtTime(Math.max(m.mine, m.theirs))})에 맞추기`),
-            el('button', { class: 'btn', onclick: () => this.decideMerge(false) }, `${m.mine >= m.theirs ? '상대' : '내'} 기록으로 하기`))));
-      }
-      return card;
-    },
     newLink() {
       const link = new BR.Net.Link(App().settings.stun);
-      link.on('status', (st) => {
-        if (st === 'open') this.sendHello();
-        if (App().cur === 'lobby') this.render();
-      });
+      link.on('status', (st) => { if (st === 'open') this.sendHello(); if (App().cur === 'lobby') this.render(); });
       link.on('message', (m) => this.onMessage(m));
-      this.link = link;
-      return link;
+      this.link = link; return link;
     },
     async makeOffer() {
-      this.error = '';
+      this.error = ''; this.render();
       try { this.offer = await this.newLink().host(); } catch (e) { this.error = '코드를 만들지 못했어요. ' + (e.message || ''); }
       this.render();
     },
@@ -214,7 +165,7 @@
     },
     async makeAnswer(code) {
       this.error = '';
-      try { this.answer = await this.newLink().join(code); } catch (e) { this.error = e.message || '코드를 읽지 못했어요.'; this.link = null; }
+      try { this.answer = await this.newLink().join(code); } catch (e) { this.error = e.message || '코드를 읽지 못했어요.'; if (this.link) this.link.close(); this.link = null; }
       this.render();
     },
     sendHello() {
@@ -234,13 +185,9 @@
           if (theirs && theirs.savedAt !== r.savedAt) this.merge = { mine: r.savedAt, theirs: theirs.savedAt, theirsId: theirs.id, decided: false };
         }
         this.render();
-      } else if (m.t === 'needSave') {
-        const st = BR.Save.load(m.id);
-        this.link.send({ t: 'save', s: st });
-      } else if (m.t === 'save' && m.s && this.merge) {
-        this.merge.state = m.s; this.merge.decided = true; this.render();
-      } else if (m.t === 'start') {
-        // 들어간 쪽: 게임 시작
+      } else if (m.t === 'needSave') this.link.send({ t: 'save', s: BR.Save.load(m.id) });
+      else if (m.t === 'save' && m.s && this.merge) { this.merge.state = m.s; this.merge.decided = true; this.render(); }
+      else if (m.t === 'start') {
         const link = this.link; this.link = null;
         App().startSession({ mode: 'coop', role: 'guest', state: m.s, me: m.pid, link, partnerProfile: { name: m.name, photos: this.partnerPhotos } });
       }
@@ -248,44 +195,113 @@
     decideMerge(later) {
       const m = this.merge;
       const useTheirs = later ? m.theirs > m.mine : m.theirs <= m.mine;
-      if (useTheirs) { this.link.send({ t: 'needSave', id: m.theirsId }); this.status = '상대 기록을 받는 중…'; }
-      else m.decided = true;
+      if (useTheirs) this.link.send({ t: 'needSave', id: m.theirsId }); else m.decided = true;
       this.render();
     },
     start() {
       const o = this.opts;
       if (o.mode === 'solo') { App().startSession({ mode: 'solo', role: 'local' }); return; }
-      if (this.tab === 'hotseat') { App().startSession({ mode: 'hotseat', role: 'local' }); return; }
-      // 방 만든 쪽 시작
+      if (this.hotseat) { App().startSession({ mode: 'hotseat', role: 'local' }); return; }
       let state, me = 0;
       if (o.resume) {
         state = (this.merge && this.merge.state) || o.resume;
-        me = o.myPid || 0;
-        // 같은 게임이므로 플레이어 번호는 어느 쪽 기록을 써도 같다
+        me = o.myPid || 0; // 같은 게임이므로 플레이어 번호는 어느 쪽 기록을 써도 같다
         state.players.forEach((p) => { p.waiting = false; });
         state.players[me].name = BR.Save.profile(0).name;
         state.players[E.other(me)].name = this.partner.name;
         state.picks = {}; state.pickDeadline = null;
-      } else {
-        state = E.newGame({ mode: 'coop', names: [BR.Save.profile(0).name, this.partner.name] });
-      }
+      } else state = E.newGame({ mode: 'coop', names: [BR.Save.profile(0).name, this.partner.name] });
       const link = this.link; this.link = null;
       link.send({ t: 'start', s: state, pid: E.other(me), name: BR.Save.profile(0).name });
       App().startSession({ mode: 'coop', role: 'host', state, me, link, partnerProfile: this.partner });
     },
+    focus() { return this.root.querySelector('h1'); },
   };
 
-  // ───────── 표정 사진 (11종) ─────────
+  // ───────── 표정 사진 11종 ─────────
   const Expressions = {
-    root: U.$('#expressions'),
-    pid: 0,
+    root: U.$('#expressions'), pid: 0, err: '',
     render(arg) {
-      if (arg) this.pid = arg.pid || 0;
-      const back = () => App().show('lobby');
-      const page = el('div', { class: 'page' },
-        el('div', { class: 'page-head' }, el('button', { class: 'btn ghost small', onclick: back }, '← 로비로'), el('h1', { id: 'expr-h', text: `표정 사진 · ${BR.Save.profile(this.pid).name}` })),
-        photoSlots(this.pid, BR.EXPRESSIONS.map((x) => x.id).reverse(), () => this.render()));
-      U.clear(this.root).append(page);
+      if (arg) { this.pid = arg.pid || 0; this.err = ''; }
+      const prof = BR.Save.profile(this.pid);
+      const order = ['base', 'scared', 'hurt', 'relief', 'tense', 'surprise', 'tired', 'blank', 'joy', 'shock', 'heat'];
+      const filled = order.filter((k) => prof.photos[k]).length;
+      const grid = el('ul', { class: 'expr-grid', 'aria-label': '표정 슬롯' });
+      for (const k of order) {
+        const ex = BR.EXPRESSIONS.find((x) => x.id === k), src = prof.photos[k];
+        const onFile = async (f) => { try { await upload(this.pid, k, f); this.err = ''; } catch (e) { this.err = e.message; } this.render(); };
+        const slot = src
+          ? el('span', { class: 'slot' }, photoOf(src, `${prof.name} ${ex.label}`))
+          : (() => { const b = fileButton('', onFile, { class: 'add file-btn' }); b.firstChild.textContent = '+'; b.querySelector('input').setAttribute('aria-label', `${ex.label} 사진 등록`); return b; })();
+        grid.append(el('li', { class: 'expr' + (ex.required ? ' req' : '') },
+          slot,
+          el('div', { class: 'txt' }, el('b', { text: ex.label }), el('span', { class: 'cond', text: ex.desc }),
+            src ? el('div', { class: 'seg', style: { gap: '12px' } },
+              (() => { const b = fileButton('바꾸기', onFile, { class: 'rm file-btn' }); return b; })(),
+              el('button', { class: 'rm', type: 'button', 'aria-label': `${ex.label} 사진 지우기`, onclick: () => { const p = BR.Save.profile(this.pid); delete p.photos[k]; BR.Save.setProfile(this.pid, p); this.render(); } }, '지우기')) : null)));
+      }
+      U.clear(this.root).append(el('div', { class: 'sub' },
+        back('← 로비로', () => App().show('lobby')),
+        el('div', { class: 'sub-main' },
+          el('div', { class: 'sub-head' }, el('h1', { id: 'expr-h', text: '표정 사진' + (this.pid ? ` · ${prof.name}` : '') }), el('span', { class: 'muted', text: `${filled} / 11` })),
+          this.err ? el('p', { class: 'notice err', role: 'alert', text: this.err }) : null,
+          grid)));
+    },
+  };
+
+  // ───────── 이어하기 ─────────
+  const Continue = {
+    root: U.$('#continue'), sel: null, confirm: false,
+    render() {
+      const list = BR.Save.list();
+      const main = el('div', { class: 'sub-main' }, el('h1', { id: 'continue-h', text: '이어하기' }));
+      if (!list.length) main.append(el('div', { class: 'card' }, el('p', { text: '저장 없음' })));
+      else {
+        if (!list.find((x) => x.id === this.sel)) this.sel = list[0].id;
+        const ul = el('ul', { class: 'save-list', role: 'listbox', 'aria-label': '저장된 기록' });
+        for (const s of list) {
+          ul.append(el('li', {}, el('button', { type: 'button', role: 'option', class: 'save-opt', 'aria-selected': String(s.id === this.sel), onclick: () => { this.sel = s.id; this.confirm = false; this.render(); } },
+            el('span', { class: 'top' }, el('b', { text: `${MODE[s.mode]} · ${s.players.map((p) => p.name).join(' + ')}` }), el('span', { class: 'chip', text: s.ended ? '끝' : MODE[s.mode] })),
+            el('span', { class: 'l2', text: `${s.floorTitle} · 방 ${s.rooms}곳` }),
+            el('span', { class: 'l3', text: `${when(s.savedAt)} 저장` }))));
+        }
+        main.append(el('div', { class: 'cont' }, ul, this.detail(list.find((x) => x.id === this.sel))));
+      }
+      U.clear(this.root).append(el('div', { class: 'sub' }, back('← 처음으로', () => App().show('main')), main));
+    },
+    detail(s) {
+      const me = s.myPid || 0;
+      const prof = BR.Save.profile(0);
+      const names = s.players.map((p) => p.name);
+      const who = el('div', { class: 'who' },
+        ...s.players.map((p, i) => photoOf(i === me ? prof.photos.base : null, p.name)),
+        el('div', { class: 'tx' }, el('b', { text: names.join(' + ') }),
+          el('span', { class: 'muted', text: `${s.floorTitle} · 소지품 ${(s.players[me] || s.players[0]).items || 0} / 6` }),
+          s.mode === 'coop' && !s.ended ? el('span', { class: 'warn-text', style: { fontSize: '14px', display: 'flex', alignItems: 'center', gap: '8px' } }, el('i', { class: 'dot err' }), `${names[1 - me] || '동료'}는 아직 연결되지 않았어요`) : null));
+      const rows = [];
+      if (s.ended) rows.push(el('div', { class: 'opt-row' }, el('div', { class: 'tx' }, el('b', { text: '끝까지 갔어요' }), el('span', { text: `${s.floorTitle}에서 멈춤` }))));
+      else if (s.mode === 'coop') {
+        const other = names[1 - me] || '동료';
+        rows.push(el('div', { class: 'opt-row main' }, el('div', { class: 'tx' }, el('b', { text: '둘이 이어하기' }), el('span', { text: `${other}와 다시 연결해요` })), el('button', { class: 'btn primary', type: 'button', onclick: () => this.open(s, 'coop') }, '코드 교환')));
+        rows.push(el('div', { class: 'opt-row' }, el('div', { class: 'tx' }, el('b', { text: '혼자 이어하기' }), el('span', { text: `${other}는 그 자리에서 기다려요` })), el('button', { class: 'btn', type: 'button', onclick: () => this.open(s, 'alone') }, '혼자 이어하기')));
+      } else rows.push(el('div', { class: 'opt-row main' }, el('div', { class: 'tx' }, el('b', { text: '이어하기' }), el('span', { text: `${when(s.savedAt)} 저장한 곳부터` })), el('button', { class: 'btn primary', type: 'button', onclick: () => this.open(s) }, '이어하기')));
+      const del = this.confirm
+        ? el('div', { class: 'seg' }, el('button', { class: 'btn danger', type: 'button', onclick: () => { BR.Save.remove(s.id); this.confirm = false; this.render(); } }, '정말 지우기'), el('button', { class: 'btn ghost', type: 'button', onclick: () => { this.confirm = false; this.render(); } }, '취소'))
+        : el('div', { class: 'seg' }, el('button', { class: 'btn ghost', type: 'button', onclick: () => { this.confirm = true; this.render(); } }, '기록 지우기'));
+      return el('section', { class: 'card strong save-detail', 'aria-label': '선택한 기록' }, who, el('div', { class: 'stack', style: { display: 'flex', flexDirection: 'column', gap: '10px' } }, ...rows), del);
+    },
+    open(sum, how) {
+      const state = BR.Save.load(sum.id);
+      if (!state) { App().say('저장을 읽지 못했어요.'); return; }
+      if (sum.mode === 'coop' && how === 'coop') { App().show('lobby', { mode: 'coop', resume: state, myPid: sum.myPid || 0 }); return; }
+      if (sum.mode === 'coop' && how === 'alone') {
+        const me = sum.myPid || 0;
+        state.players[E.other(me)].waiting = true; state.picks = {}; state.pickDeadline = null;
+        if (state.encounter) state.encounter.players = state.encounter.players.filter((i) => i === me);
+        App().startSession({ mode: 'coop', role: 'local', state, me });
+        return;
+      }
+      App().startSession({ mode: state.mode, role: 'local', state });
     },
   };
 
@@ -295,57 +311,49 @@
     render() {
       const s = Object.assign({}, App().settings);
       const set = (k, v) => { s[k] = v; App().settings = s; BR.Save.setSettings(s); App().applySettings(); };
-      const speed = el('select', { id: 'set-speed' }, ...[['slow', '느림'], ['normal', '보통'], ['fast', '빠름'], ['instant', '바로']].map(([v, t]) => el('option', { value: v, selected: s.speed === v }, t)));
+      const speed = el('select', { class: 'input', id: 'set-speed' }, ...[['slow', '느림'], ['normal', '보통'], ['fast', '빠름'], ['instant', '바로']].map(([v, t]) => el('option', { value: v, selected: s.speed === v }, t)));
       speed.addEventListener('change', () => set('speed', speed.value));
-      const glitch = el('input', { type: 'checkbox', id: 'set-glitch', checked: s.glitch });
-      glitch.addEventListener('change', () => set('glitch', glitch.checked));
-      const sound = el('input', { type: 'checkbox', id: 'set-sound', checked: s.sound });
-      sound.addEventListener('change', () => set('sound', sound.checked));
-      const wait = el('input', { type: 'number', id: 'set-wait', min: 5, max: 60, value: s.waitSec });
-      wait.addEventListener('change', () => set('waitSec', U.clamp(parseInt(wait.value, 10) || 15, 5, 60)));
-      const stun = el('input', { type: 'text', id: 'set-stun', value: s.stun, placeholder: '비우면 같은 네트워크에서만 연결' });
-      stun.addEventListener('change', () => set('stun', stun.value.trim()));
-      const link = (href, text) => el('a', { href, target: '_blank', rel: 'noopener', style: { color: 'var(--accent)' } }, text);
-      const page = el('div', { class: 'page' }, head('설정', 'settings-h'),
-        el('div', { class: 'lobby-grid' },
-          el('section', { class: 'card stack', 'aria-label': '게임 설정' },
-            el('div', { class: 'field' }, el('label', { for: 'set-speed', text: '글 속도' }), speed),
-            el('label', { class: 'switch', for: 'set-glitch' }, glitch, '글 깨짐'),
-            el('label', { class: 'switch', for: 'set-sound' }, sound, '소리'),
-            el('div', { class: 'field' }, el('label', { for: 'set-wait', text: '둘이 할 때 기다리는 시간(초)' }), wait),
-            el('div', { class: 'field' }, el('label', { for: 'set-stun', text: '연결 도우미(STUN) 주소' }), stun)),
-          el('section', { class: 'card stack', 'aria-labelledby': 'credit-h' },
-            el('h2', { id: 'credit-h', text: '크레딧' }),
-            el('p', { class: 'muted' }, '층과 엔티티의 설정은 Backrooms Wiki를 참고했어요(CC BY-SA 3.0). 문장은 옮기지 않았어요.'),
-            el('ul', { class: 'muted', style: { margin: 0, paddingLeft: '18px' } },
-              el('li', {}, link('https://backrooms-wiki.wikidot.com/level-0', 'Level 0')),
-              el('li', {}, link('https://backrooms-wiki.wikidot.com/level-1', 'Level 1')),
-              el('li', {}, link('https://backrooms-wiki.wikidot.com/level-2', 'Level 2')),
-              el('li', {}, link('https://backrooms-wiki.wikidot.com/entity-3', 'Entity 3 (스마일러)'))),
-            el('p', { class: 'muted' }, '층 순서와 엔티티 이름은 Escape the Backrooms(Fancy Games)를 참고했어요. 그림과 소리는 모두 새로 만들었어요.'),
-            el('p', { class: 'muted' }, '도트 장면: pixelcore(MIT)로 제작.'))));
-      U.clear(this.root).append(page);
+      const glitch = el('input', { type: 'checkbox', id: 'set-glitch', checked: s.glitch }); glitch.addEventListener('change', () => set('glitch', glitch.checked));
+      const sound = el('input', { type: 'checkbox', id: 'set-sound', checked: s.sound }); sound.addEventListener('change', () => set('sound', sound.checked));
+      const wait = el('input', { class: 'input', type: 'number', id: 'set-wait', min: 5, max: 60, value: s.waitSec }); wait.addEventListener('change', () => set('waitSec', U.clamp(parseInt(wait.value, 10) || 15, 5, 60)));
+      const stun = el('input', { class: 'input', type: 'text', id: 'set-stun', value: s.stun, placeholder: '비우면 같은 네트워크에서만' }); stun.addEventListener('change', () => set('stun', stun.value.trim()));
+      const a = (href, t) => el('a', { href, target: '_blank', rel: 'noopener', style: { color: 'var(--accent)' } }, t);
+      U.clear(this.root).append(el('div', { class: 'sub' }, back('← 처음으로', () => App().show('main')),
+        el('div', { class: 'sub-main' }, el('h1', { id: 'settings-h', text: '설정' }),
+          el('div', { class: 'set-grid' },
+            el('section', { class: 'card strong profile', 'aria-label': '게임 설정' },
+              el('div', { class: 'field' }, el('label', { for: 'set-speed', text: '글 속도' }), speed),
+              el('label', { class: 'switch', for: 'set-glitch' }, glitch, '글 깨짐'),
+              el('label', { class: 'switch', for: 'set-sound' }, sound, '소리'),
+              el('div', { class: 'field' }, el('label', { for: 'set-wait', text: '둘이 할 때 기다리는 시간(초)' }), wait),
+              el('div', { class: 'field' }, el('label', { for: 'set-stun', text: '연결 도우미(STUN)' }), stun)),
+            el('section', { class: 'card profile', 'aria-labelledby': 'credit-h' },
+              el('h2', { id: 'credit-h', text: '크레딧' }),
+              el('p', { class: 'muted' }, '층과 엔티티 설정은 Backrooms Wiki를 참고했어요(CC BY-SA 3.0). 문장은 옮기지 않았어요.'),
+              el('ul', { class: 'muted', style: { paddingLeft: '18px', listStyle: 'disc' } },
+                el('li', {}, a('https://backrooms-wiki.wikidot.com/level-0', 'Level 0')), el('li', {}, a('https://backrooms-wiki.wikidot.com/level-1', 'Level 1')),
+                el('li', {}, a('https://backrooms-wiki.wikidot.com/level-2', 'Level 2')), el('li', {}, a('https://backrooms-wiki.wikidot.com/entity-3', 'Entity 3'))),
+              el('p', { class: 'muted' }, '층 순서와 엔티티 이름은 Escape the Backrooms(Fancy Games)를 참고했어요. 그림과 소리는 모두 새로 만들었어요.'),
+              el('p', { class: 'muted' }, '장면 도트: pixelcore(MIT)로 제작'))))));
     },
   };
 
-  // ───────── 끝 (아직 열리지 않은 층) ─────────
+  // ───────── 끝 ─────────
   const End = {
     root: U.$('#end'),
     render(state) {
       state = state || (App().session && App().session.state);
       const f = state && BR.floors[state.floor];
       const marks = state ? Object.values(state.notes).filter((n) => n.mark).length : 0;
-      const page = el('div', { class: 'end' },
+      U.clear(this.root).append(el('div', { class: 'end' },
         el('h1', { id: 'end-h', text: '여기까지' }),
-        el('p', { text: f ? `${f.title}은(는) 아직 열리지 않았어요.` : '다음 층은 아직 열리지 않았어요.' }),
+        el('p', { text: f ? `${f.title}은 아직 열리지 않았어요.` : '다음 층은 아직 열리지 않았어요.' }),
         state ? el('p', { class: 'muted', text: `${state.turn}턴 · 방 ${Object.keys(state.world.visited).length}곳 · 쪽지 ${Object.keys(state.notes).length}장(표시 ${marks}장)` }) : null,
-        el('div', { class: 'row' }, el('button', { class: 'btn primary', onclick: () => { if (App().session) App().session.end(); App().session = null; App().show('main'); } }, '처음으로')));
-      U.clear(this.root).append(page);
+        el('div', { class: 'seg' }, el('button', { class: 'btn primary', type: 'button', onclick: () => { if (App().session) App().session.end(); App().session = null; App().show('main'); } }, '처음으로'))));
     },
   };
 
   document.addEventListener('DOMContentLoaded', () => {
-    Object.assign(BR.App.screens, { continue: Continue, lobby: Lobby, expressions: Expressions, settings: Settings, end: End });
+    Object.assign(BR.App.screens, { main: Main, continue: Continue, lobby: Lobby, expressions: Expressions, settings: Settings, end: End });
   });
-  BR.ui = Object.assign(BR.ui || {}, { photoSlots, head });
 })(window.BR);

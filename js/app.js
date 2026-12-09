@@ -12,6 +12,7 @@
     show(name, arg) {
       document.querySelectorAll('[data-screen]').forEach((s) => { s.hidden = s.dataset.screen !== name; });
       this.cur = name;
+      document.body.classList.toggle('in-play', name === 'play');
       const scr = this.screens[name];
       if (scr && scr.render) scr.render(arg);
       const h = document.querySelector(`[data-screen="${name}"] h1, [data-screen="${name}"] h2`);
@@ -121,11 +122,6 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     App.applySettings();
-    document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => {
-      const go = b.dataset.go;
-      if (go === 'solo' || go === 'coop') App.show('lobby', { mode: go });
-      else App.show(go);
-    }));
     if (!BR.Save.available()) App.say('브라우저 저장소를 쓸 수 없어 진행이 저장되지 않아요.');
     App.show('main');
   });

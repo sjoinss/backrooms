@@ -60,7 +60,7 @@ const scen = {
   },
   async solo() {
     await size(1280, 720); await open(); await ev(SEED_PHOTOS); await open();
-    await ev(`document.querySelector('[data-go=solo]').click()`); await sleep(300);
+    await ev(`BR.App.show('lobby', { mode: 'solo' })`); await sleep(300);
     await shot('lobby-1280');
     await ev(`[...document.querySelectorAll('#lobby button')].find(b=>b.textContent==='시작').click()`); await sleep(600);
     await shot('play-1280');
@@ -70,17 +70,19 @@ const scen = {
     for (const w of [1440, 1024, 768, 390, 360]) { await size(w, w < 500 ? 844 : 900, w < 500); await sleep(300); await shot(`play-${w}`); results.push(['play', w, await overflow()]); }
     await size(1280, 720);
     await ev(`BR.Notebook.open('map')`); await shot('nb-map');
-    await ev(`BR.Notebook.tab='notes'; BR.Notebook.render()`); await shot('nb-notes');
-    await ev(`BR.Notebook.tab='items'; BR.Notebook.itemSel='almond'; BR.Notebook.render()`); await shot('nb-items');
+    await ev(`BR.Notebook.switchTab('notes')`); await shot('nb-notes');
+    await ev(`BR.Notebook.itemSel='almond'; BR.Notebook.switchTab('items')`); await shot('nb-items');
     await ev(`BR.Notebook.openPlayers()`); await shot('players');
     await size(390, 844, true); await ev(`BR.Notebook.open('map')`); await shot('nb-map-390'); results.push(['nb', 390, await overflow()]);
     await ev(`BR.Notebook.close()`);
-    await ev(`BR.Play.openSheet()`); await shot('chat-sheet-390');
-    await size(1280, 720); await ev(`BR.Play.closeSheet(); BR.Play.leave(); BR.App.show('continue')`); await shot('continue-list');
+    await size(390, 844, true); await shot('play-solo-390');
+    await size(1280, 720); await ev(`BR.Play.leave(); BR.App.show('continue')`); await shot('continue-list');
     // 핫시트 시작
-    await ev(`BR.App.show('lobby', { mode: 'coop' }); const L = BR.App.screens.lobby; L.tab = 'hotseat'; L.render(); [...document.querySelectorAll('#lobby button')].find(b => b.textContent === '시작').click()`);
+    await ev(`BR.App.show('lobby', { mode: 'coop' }); const L = BR.App.screens.lobby; L.hotseat = true; L.render(); [...document.querySelectorAll('#lobby button')].find(b => b.textContent === '시작').click()`);
     await sleep(400); await shot('hotseat-1');
     await ev(`BR.Play.keyButtons[0].click()`); await sleep(300); await shot('hotseat-2');
+    await size(390, 844, true); await sleep(300); await shot('hotseat-390'); await ev(`BR.Play.openSheet()`); await shot('chat-sheet-390'); await ev(`BR.Play.closeSheet()`);
+    await ev(`BR.Notebook.openPlayers(0)`); await shot('players-390'); await ev(`BR.Notebook.close()`); await size(1280, 720); await ev(`BR.Notebook.openPlayers(0)`); await shot('players-coop'); await ev(`BR.Notebook.close(); const st = BR.App.session.state; st.picks = {}; st.players[1].room = st.players[0].room; BR.Notebook.itemSel='almond'; BR.Notebook.open('items')`); await ev(`document.querySelector('.idetail .btn.primary').click()`); await shot('give'); results.push(['play', 1280, await overflow()]);
   },
   async danger() {
     // 상태를 직접 만들어 위험·정전·글 깨짐 화면을 본다
