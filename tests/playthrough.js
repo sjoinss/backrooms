@@ -145,8 +145,8 @@ h.world.sound = 0;
 E.act(h, 0, { type: 'pick', key: 'go:f0_start' });
 E.act(h, 1, { type: 'pick', key: 'go:f0_start' });
 h.players[1].hp = 0;
-E.act(h, 0, { type: 'pick', key: 'c:rest' });
-E.act(h, 1, { type: 'pick', key: 'c:rest' });
+E.act(h, 0, { type: 'pick', key: 'wait' });
+E.act(h, 1, { type: 'pick', key: 'wait' });
 ok(h.players[1].down, '체력 0 → 쓰러짐');
 const ch = E.choicesFor(h, 0);
 ok(ch.actions.some((a) => a.key === 'revive'), '동료가 일으키기 선택지');
@@ -157,5 +157,19 @@ h.players[0].san = 2;
 ok(E.choicesFor(h, 0).actions.some((a) => a.fake), '정신력 2 이하 가짜 선택지');
 ok(E.exprFor(h, 0) === 'blank', '표정 멍함');
 
+console.log('보안: 엉뚱한 행동은 무시');
+{
+  const t = E.newGame({ mode: 'coop', names: ['도리', '모모'] });
+  const before = JSON.stringify(t);
+  E.act(t, 1, { type: 'mark', note: '__proto__', mark: 'trust' });
+  ok(({}).mark === undefined, '쪽지 표시로 프로토타입 오염 불가');
+  E.act(t, 1, { type: 'pin', room: '__proto__', text: 'x' });
+  E.act(t, 1, { type: 'pick', key: 'fake:가짜 글' });
+  E.act(t, 1, { type: 'pick', key: 'c:없는선택지' });
+  E.act(t, 1, { type: 'give', item: 'constructor', n: 1, to: 0 });
+  E.act(t, 1, { type: 'use', item: 'toString' });
+  E.act(t, 5, { type: 'chat', text: 'x' });
+  ok(JSON.stringify(t) === before, '없는 선택지·물건·방·플레이어 번호는 상태를 바꾸지 않는다');
+}
 console.log(fails ? `실패 ${fails}` : '모두 통과');
 process.exit(fails ? 1 : 0);

@@ -4,13 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<!-- 콘텐츠 보안 정책: 스크립트는 이 사이트 파일만, 연결은 PeerJS 신호 서버만, 사진은 data: 로만 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <title>백룸 탐사</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<noscript><p style="padding:24px">이 게임은 자바스크립트가 필요해요.</p></noscript>
+<noscript><p>이 게임은 자바스크립트가 필요해요.</p></noscript>
 <div id="app">
   <main id="main" class="screen" data-screen="main" hidden aria-label="시작"></main>
   <section id="continue" class="screen" data-screen="continue" hidden aria-labelledby="continue-h"></section>
@@ -33,6 +36,7 @@
 <script src="js/data/floors-later.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/save.js"></script>
+<script src="js/vendor/peerjs-1.5.5.min.js"></script>
 <script src="js/net.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/scene.js"></script>

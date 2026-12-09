@@ -464,3 +464,11 @@ dialog.give::backdrop{background:rgba(0,0,0,.65)}
 .minimap svg{flex:1;min-height:0;width:100%}
 .lg-goal{width:22px;flex:none;color:var(--accent);font-size:11px;font-weight:700;text-align:center}
 @media (max-width:1023px){ .minimap{display:none} .cards.solo{flex:none} .cards.solo .pcard{flex:1} }
+
+/* 방 번호 */
+.room-code{font-family:ui-monospace,Consolas,monospace;font-size:30px;font-weight:700;letter-spacing:.12em;color:var(--accent);padding:10px 14px;border:1px solid var(--line-2);border-radius:var(--radius-s);background:var(--dark);user-select:all}
+.room-code.empty{font-family:var(--font-sans);font-size:14px;letter-spacing:0;color:var(--faint);font-weight:400;user-select:none}
+.room-in{font-family:ui-monospace,Consolas,monospace;font-size:22px;letter-spacing:.1em;text-transform:uppercase}
+.linkbtn{align-self:flex-start;background:none;border:0;padding:0;min-height:var(--tap);color:var(--sub);font-size:14px;text-decoration:underline}
+.linkbtn:hover{color:var(--text)}
+noscript p{padding:24px}

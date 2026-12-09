@@ -46,11 +46,11 @@
   const Lobby = {
     root: U.$('#lobby'),
     opts: { mode: 'solo' }, tab: 'host', hotseat: false, sel: [ 'base', 'base' ],
-    link: null, offer: '', answer: '', partner: null, partnerPhotos: {}, partnerSaves: [], error: '', merge: null, photoErr: '',
+    link: null, offer: '', answer: '', code: '', partner: null, partnerPhotos: {}, error: '', merge: null, photoErr: '', manual: false, pending: null,
     render(opts) {
       if (opts) {
         if (this.link) { this.link.close(); this.link = null; }
-        Object.assign(this, { opts, tab: 'host', hotseat: false, offer: '', answer: '', partner: null, partnerPhotos: {}, error: '', merge: null, photoErr: '' });
+        Object.assign(this, { opts, tab: 'host', hotseat: false, manual: false, code: '', joinCode: '', offer: '', answer: '', partner: null, partnerPhotos: {}, pending: null, accepted: false, guestOk: false, hostName: '', resumeKey: null, error: '', merge: null, photoErr: '' });
       }
       const o = this.opts, coop = o.mode === 'coop';
       const title = o.resume ? '둘이 이어하기' : coop ? '둘이 시작' : '혼자 시작';
@@ -59,7 +59,7 @@
       const can = this.canStart();
       const st = this.statusText(can);
       const acts = el('div', { class: 'acts' });
-      if (coop && !o.resume) acts.append(el('button', { class: 'btn', type: 'button', 'aria-pressed': String(this.hotseat), onclick: () => { if (this.link) { this.link.close(); this.link = null; } this.hotseat = !this.hotseat; this.offer = this.answer = ''; this.partner = null; this.error = ''; this.render(); } }, this.hotseat ? '연결해서 하기' : '한 화면에서 번갈아'));
+      if (coop && !o.resume) acts.append(el('button', { class: 'btn', type: 'button', 'aria-pressed': String(this.hotseat), onclick: () => { if (this.link) { this.link.close(); this.link = null; } this.hotseat = !this.hotseat; this.offer = this.answer = this.code = ''; this.partner = null; this.pending = null; this.guestOk = false; this.error = ''; this.render(); } }, this.hotseat ? '연결해서 하기' : '한 화면에서 번갈아'));
       if (!(coop && !this.hotseat && this.tab === 'join')) acts.append(el('button', { class: 'btn primary', type: 'button', disabled: !can.ok, 'aria-describedby': 'lobby-st', onclick: () => this.start() }, '시작'));
       const page = el('div', { class: 'sub' },
         back('← 처음으로', () => { if (this.link) { this.link.close(); this.link = null; } App().show('main'); }),
@@ -70,11 +70,14 @@
     statusText(can) {
       const o = this.opts;
       if (o.mode === 'coop' && !this.hotseat) {
-        const s = this.link ? this.link.status : 'idle';
-        if (s === 'open') return { dot: 'on', text: this.partner ? `연결됨 · ${this.partner.name}` : '연결됨' };
-        if (s === 'lost') return { dot: 'err', text: '연결이 끊겼어요' };
+        const st = this.link ? this.link.status : 'idle';
+        if (this.partner && st === 'open') return { dot: 'on', text: `연결됨 · ${this.partner.name}` };
+        if (this.pending) return { dot: 'on', text: `${U.ga(this.pending.name)} 들어오려고 해요` };
+        if (st === 'lost') return { dot: 'err', text: '연결이 끊겼어요' };
+        if (st === 'error') return { dot: 'err', text: '연결하지 못했어요' };
+        if (this.tab === 'join' && st === 'open') return { dot: 'on', text: this.accepted ? '수락됨 · 방장이 시작하기를 기다리는 중' : '방장이 수락하기를 기다리는 중' };
         if (!can.ok && can.why && !this.link) return { dot: '', text: can.why };
-        return { dot: '', text: { making: '코드 만드는 중…', waiting: '연결 대기 중', connecting: '연결하는 중…' }[s] || '연결 대기 중' };
+        return { dot: '', text: { making: '방을 만드는 중…', waiting: this.tab === 'host' ? '상대를 기다리는 중' : '연결 대기 중', connecting: '연결하는 중…' }[st] || '연결 대기 중' };
       }
       return can.ok ? { dot: 'on', text: '준비됨' } : { dot: '', text: can.why };
     },
@@ -103,31 +106,54 @@
     connect() {
       const card = el('section', { class: 'card connect', 'aria-labelledby': 'cn' }, el('h2', { id: 'cn', text: '연결' }));
       if (!BR.Net.supported) { card.append(el('p', { class: 'notice err', text: '이 브라우저는 연결 기능(WebRTC)을 지원하지 않아요. 한 화면에서 번갈아 할 수 있어요.' })); return card; }
+      const reset = () => { if (this.link) { this.link.close(); this.link = null; } this.offer = this.answer = this.code = ''; this.partner = null; this.pending = null; this.accepted = false; this.guestOk = false; this.error = ''; };
       const pickTab = (k) => async () => {
-        if (this.tab === k && (k === 'join' || this.offer)) return;
-        if (this.link) { this.link.close(); this.link = null; }
-        this.tab = k; this.offer = this.answer = ''; this.partner = null; this.error = '';
-        if (k === 'host') await this.makeOffer(); else this.render();
+        if (this.tab === k && (k === 'join' || this.code || this.offer)) return;
+        reset(); this.tab = k;
+        if (k === 'host') await (this.manual ? this.makeOffer() : this.makeRoom()); else this.render();
       };
       card.append(el('div', { class: 'seg', role: 'group', 'aria-label': '연결 방법' },
-        el('button', { class: 'btn' + (this.tab === 'host' && this.offer ? ' primary' : ''), type: 'button', 'aria-pressed': String(this.tab === 'host'), onclick: pickTab('host') }, '방 만들기'),
+        el('button', { class: 'btn' + (this.tab === 'host' && (this.code || this.offer) ? ' primary' : ''), type: 'button', 'aria-pressed': String(this.tab === 'host'), onclick: pickTab('host') }, '방 만들기'),
         el('button', { class: 'btn' + (this.tab === 'join' ? ' primary' : ''), type: 'button', 'aria-pressed': String(this.tab === 'join'), onclick: pickTab('join') }, '방 들어가기')));
-      const mine = this.tab === 'host' ? this.offer : this.answer;
-      const copy = el('button', { class: 'btn', type: 'button', disabled: !mine, onclick: async () => { try { await navigator.clipboard.writeText(mine); App().say('복사했어요'); } catch (e) { App().say('복사하지 못했어요. 코드를 길게 눌러 복사해 주세요.'); } } }, '복사');
-      const myBox = el('div', { class: 'field' }, el('span', { class: 'label', id: 'my-code-l', text: '내 코드' }),
-        el('div', { class: 'code' + (mine ? '' : ' empty'), tabindex: mine ? '0' : null, 'aria-labelledby': 'my-code-l', text: mine || (this.tab === 'host' ? '방 만들기를 누르면 생겨요' : '상대의 코드를 넣으면 생겨요') }),
-        el('div', { class: 'seg' }, copy));
-      const theirs = el('textarea', { class: 'input', id: 'their-code', rows: 2, placeholder: '붙여 넣기' });
-      const go = el('button', { class: 'btn primary', type: 'button', disabled: (this.tab === 'host' && !this.offer) || (this.tab === 'join' && !!this.answer) || (this.link && this.link.status === 'open'),
-        onclick: () => (this.tab === 'host' ? this.acceptAnswer(theirs.value) : this.makeAnswer(theirs.value)) }, this.tab === 'host' ? '연결' : '내 코드 만들기');
-      const theirBox = el('div', { class: 'field' }, el('label', { for: 'their-code', text: '상대의 코드' }), theirs, el('div', { class: 'seg' }, go));
-      if (this.tab === 'host') card.append(myBox, theirBox); else card.append(theirBox, myBox);
+      const copyBtn = (text) => el('button', { class: 'btn', type: 'button', disabled: !text, onclick: async () => { try { await navigator.clipboard.writeText(text); App().say('복사했어요'); } catch (e) { App().say('복사하지 못했어요. 직접 골라 복사해 주세요.'); } } }, '복사');
+      if (!this.manual) {
+        if (this.tab === 'host') {
+          card.append(el('div', { class: 'field' }, el('span', { class: 'label', id: 'room-l', text: '방 번호' }),
+            el('div', { class: 'room-code' + (this.code ? '' : ' empty'), 'aria-labelledby': 'room-l', tabindex: this.code ? '0' : null, text: this.code || '방 만들기를 누르면 생겨요' }),
+            el('div', { class: 'seg' }, copyBtn(this.code))));
+          if (this.pending) card.append(el('div', { class: 'notice', role: 'alert' },
+            el('p', { text: `${U.ga(this.pending.name)} 들어오려고 해요.` }),
+            el('div', { class: 'seg', style: { marginTop: '10px' } },
+              el('button', { class: 'btn primary', type: 'button', onclick: () => this.acceptGuest() }, '수락'),
+              el('button', { class: 'btn', type: 'button', onclick: () => this.rejectGuest() }, '거절'))));
+        } else {
+          const inp = el('input', { class: 'input room-in', id: 'room-in', type: 'text', maxlength: 11, autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', placeholder: 'ABCDE-FGH23', value: this.joinCode || '' });
+          inp.addEventListener('input', () => { this.joinCode = inp.value; });
+          const busy = this.link && ['connecting', 'open'].includes(this.link.status);
+          card.append(el('form', { class: 'field', onsubmit: (e) => { e.preventDefault(); this.joinRoom(inp.value); } },
+            el('label', { for: 'room-in', text: '방 번호' }), inp,
+            el('div', { class: 'seg' }, el('button', { class: 'btn primary', type: 'submit', disabled: busy }, '들어가기'))));
+        }
+      } else {
+        // 직접 코드 교환 (서버 없이)
+        const mine = this.tab === 'host' ? this.offer : this.answer;
+        const myBox = el('div', { class: 'field' }, el('span', { class: 'label', id: 'my-code-l', text: '내 코드' }),
+          el('div', { class: 'code' + (mine ? '' : ' empty'), tabindex: mine ? '0' : null, 'aria-labelledby': 'my-code-l', text: mine || (this.tab === 'host' ? '방 만들기를 누르면 생겨요' : '상대의 코드를 넣으면 생겨요') }),
+          el('div', { class: 'seg' }, copyBtn(mine)));
+        const theirs = el('textarea', { class: 'input', id: 'their-code', rows: 2, placeholder: '붙여 넣기' });
+        const go = el('button', { class: 'btn primary', type: 'button', disabled: (this.tab === 'host' && !this.offer) || (this.tab === 'join' && !!this.answer) || (this.link && this.link.status === 'open'),
+          onclick: () => (this.tab === 'host' ? this.acceptAnswer(theirs.value) : this.makeAnswer(theirs.value)) }, this.tab === 'host' ? '연결' : '내 코드 만들기');
+        const theirBox = el('div', { class: 'field' }, el('label', { for: 'their-code', text: '상대의 코드' }), theirs, el('div', { class: 'seg' }, go));
+        if (this.tab === 'host') card.append(myBox, theirBox); else card.append(theirBox, myBox);
+        if (this.pending) card.append(el('div', { class: 'notice', role: 'alert' }, el('p', { text: `${U.ga(this.pending.name)} 들어오려고 해요.` }),
+          el('div', { class: 'seg', style: { marginTop: '10px' } }, el('button', { class: 'btn primary', type: 'button', onclick: () => this.acceptGuest() }, '수락'), el('button', { class: 'btn', type: 'button', onclick: () => this.rejectGuest() }, '거절'))));
+      }
       if (this.error) card.append(el('p', { class: 'notice err', role: 'alert', text: this.error }));
-      if (this.tab === 'join' && this.link && this.link.status === 'open') card.append(el('p', { class: 'muted', text: '방 만든 사람이 시작하면 바로 들어가요.' }));
+      card.append(el('button', { class: 'linkbtn', type: 'button', onclick: () => { reset(); this.manual = !this.manual; this.render(); } }, this.manual ? '방 번호로 하기' : '번호로 안 되면: 직접 코드 교환'));
       if (this.merge && !this.merge.decided) {
         const m = this.merge;
         card.append(el('div', { class: 'notice', role: 'alert' },
-          el('p', { text: `두 사람의 저장이 달라요. 내 기록 ${when(m.mine)} · ${this.partner.name}의 기록 ${when(m.theirs)}` }),
+          el('p', { text: `두 사람의 저장이 달라요. 내 기록 ${when(m.mine)} · ${this.partner ? this.partner.name : '상대'}의 기록 ${when(m.theirs)}` }),
           el('div', { class: 'seg', style: { marginTop: '10px' } },
             el('button', { class: 'btn primary', type: 'button', onclick: () => this.decideMerge(true) }, `더 나중 기록(${when(Math.max(m.mine, m.theirs))})에 맞추기`),
             el('button', { class: 'btn', type: 'button', onclick: () => this.decideMerge(false) }, `${m.mine >= m.theirs ? '상대' : '내'} 기록으로 하기`))));
@@ -141,21 +167,37 @@
       if (o.mode === 'solo') return { ok: true };
       if (this.hotseat) return this.hasBase(1) ? { ok: true } : { ok: false, why: '두 번째 사람의 기본 사진을 등록해 주세요' };
       if (this.tab === 'host') {
-        if (!this.link || this.link.status !== 'open' || !this.partner) return { ok: false, why: '' };
+        if (!this.link || this.link.status !== 'open' || !this.partner || !this.guestOk) return { ok: false, why: '' };
         if (this.merge && !this.merge.decided) return { ok: false, why: '저장 기록을 먼저 골라 주세요' };
         return { ok: true };
       }
       return { ok: false, why: '' };
     },
-    newLink() {
-      const link = new BR.Net.Link(App().settings.stun);
-      link.on('status', (st) => { if (st === 'open') this.sendHello(); if (App().cur === 'lobby') this.render(); });
+    newLink(kind) {
+      const link = kind === 'room' ? new BR.Net.RoomLink(App().settings.stun) : new BR.Net.Link(App().settings.stun);
+      link.on('status', (st) => {
+        // 들어간 쪽: 연결되면 "들어가도 될까요"만 보낸다. 이름 말고는 아무것도 보내지 않는다
+        if (st === 'open' && this.tab === 'join') link.send({ t: 'knock', name: BR.Save.profile(0).name });
+        if (st === 'error' && link.error) this.error = link.error;
+        if (App().cur === 'lobby') this.render();
+      });
       link.on('message', (m) => this.onMessage(m));
       this.link = link; return link;
     },
+    async makeRoom() {
+      this.error = ''; this.render();
+      try { this.code = await this.newLink('room').host(); } catch (e) { this.error = e.message; }
+      this.render();
+    },
+    async joinRoom(code) {
+      this.error = '';
+      if (this.link) { this.link.close(); this.link = null; }
+      try { await this.newLink('room').join(code); } catch (e) { this.error = e.message; if (this.link) this.link.close(); this.link = null; }
+      this.render();
+    },
     async makeOffer() {
       this.error = ''; this.render();
-      try { this.offer = await this.newLink().host(); } catch (e) { this.error = '코드를 만들지 못했어요. ' + (e.message || ''); }
+      try { this.offer = await this.newLink('manual').host(); } catch (e) { this.error = '코드를 만들지 못했어요. ' + (e.message || ''); }
       this.render();
     },
     async acceptAnswer(code) {
@@ -165,37 +207,77 @@
     },
     async makeAnswer(code) {
       this.error = '';
-      try { this.answer = await this.newLink().join(code); } catch (e) { this.error = e.message || '코드를 읽지 못했어요.'; if (this.link) this.link.close(); this.link = null; }
+      try { this.answer = await this.newLink('manual').join(code); } catch (e) { this.error = e.message || '코드를 읽지 못했어요.'; if (this.link) this.link.close(); this.link = null; }
       this.render();
     },
-    sendHello() {
+    sendPhotos() {
       const prof = BR.Save.profile(0);
-      for (const [expr, data] of Object.entries(prof.photos)) this.link.send({ t: 'photo', expr, data });
-      const saves = BR.Save.list().filter((s) => s.mode === 'coop' && !s.ended).map((s) => ({ id: s.id, partnerKey: s.partnerKey, savedAt: s.savedAt }));
-      this.link.send({ t: 'hello', name: prof.name, saves });
+      for (const [expr, data] of Object.entries(prof.photos)) if (BR.Net.valid.photo(expr, data)) this.link.send({ t: 'photo', expr, data });
+    },
+    // 방장: 수락하면 그때부터 이름·사진을 주고받는다. 방 번호는 서버에서 내린다
+    acceptGuest() {
+      if (!this.pending || !this.link) return;
+      this.guestOk = true; this.pending = null;
+      this.link.send({ t: 'accepted', name: BR.Save.profile(0).name });
+      this.sendPhotos();
+      if (this.opts.resume) this.link.send({ t: 'resume', partnerKey: this.opts.resume.partnerKey });
+      this.link.leaveServer();
+      this.render();
+    },
+    rejectGuest() {
+      if (!this.link) return;
+      this.link.send({ t: 'rejected' });
+      this.pending = null;
+      setTimeout(() => { if (this.link) this.link.drop(); this.render(); }, 200);
+      this.render();
     },
     onMessage(m) {
-      if (m.t === 'photo' && typeof m.data === 'string' && m.data.startsWith('data:image/')) this.partnerPhotos[m.expr] = m.data;
-      else if (m.t === 'hello') {
-        this.partner = { name: String(m.name || '모모').slice(0, 10), photos: this.partnerPhotos };
-        this.partnerSaves = Array.isArray(m.saves) ? m.saves : [];
-        const r = this.opts.resume;
-        if (r && this.tab === 'host') {
-          const theirs = this.partnerSaves.find((x) => x.partnerKey === r.partnerKey);
-          if (theirs && theirs.savedAt !== r.savedAt) this.merge = { mine: r.savedAt, theirs: theirs.savedAt, theirsId: theirs.id, decided: false };
+      const V = BR.Net.valid;
+      if (this.tab === 'host') {
+        if (m.t === 'knock' && !this.guestOk && !this.pending) { this.pending = { name: V.name(m.name) }; App().say(`${U.ga(this.pending.name)} 들어오려고 해요`); this.render(); return; }
+        if (!this.guestOk) return;                         // 수락 전에는 아무것도 받지 않는다
+        if (m.t === 'photo' && V.photo(m.expr, m.data)) this.partnerPhotos[m.expr] = m.data;
+        else if (m.t === 'hello') { this.partner = { name: V.name(m.name), photos: this.partnerPhotos }; this.render(); }
+        else if (m.t === 'resumeInfo' && this.opts.resume) {
+          const r = this.opts.resume;
+          if (Number.isFinite(m.savedAt) && m.savedAt !== r.savedAt) this.merge = { mine: r.savedAt, theirs: m.savedAt, decided: false };
+          this.render();
+        } else if (m.t === 'save' && this.merge && this.merge.asked) {
+          const r = this.opts.resume;
+          // 같은 게임(같은 id·partnerKey)의 기록만 받는다
+          if (V.state(m.s) && m.s.id === r.id && m.s.partnerKey === r.partnerKey) { this.merge.state = m.s; this.merge.decided = true; }
+          else { this.merge.decided = true; this.error = '상대 기록을 받지 못해 내 기록으로 해요.'; }
+          this.render();
         }
+        return;
+      }
+      // 들어간 쪽
+      if (m.t === 'accepted' && !this.accepted) {
+        this.accepted = true; this.hostName = V.name(m.name);
+        this.sendPhotos();
+        this.link.send({ t: 'hello', name: BR.Save.profile(0).name });
+        this.link.leaveServer();
         this.render();
-      } else if (m.t === 'needSave') this.link.send({ t: 'save', s: BR.Save.load(m.id) });
-      else if (m.t === 'save' && m.s && this.merge) { this.merge.state = m.s; this.merge.decided = true; this.render(); }
-      else if (m.t === 'start') {
+      } else if (m.t === 'rejected') { this.error = '방장이 거절했어요.'; if (this.link) this.link.close(); this.link = null; this.render(); }
+      else if (!this.accepted) return;
+      else if (m.t === 'photo' && V.photo(m.expr, m.data)) this.partnerPhotos[m.expr] = m.data;
+      else if (m.t === 'resume' && typeof m.partnerKey === 'string') {
+        // 방장이 이 게임의 비밀 키를 알 때만, 그 게임의 저장 시각만 알려 준다 (다른 게임 기록은 보이지 않는다)
+        this.resumeKey = m.partnerKey;
+        const mine = BR.Save.findByPartner(m.partnerKey)[0];
+        this.link.send({ t: 'resumeInfo', savedAt: mine ? mine.savedAt : null });
+      } else if (m.t === 'needSave' && this.resumeKey) {
+        const mine = BR.Save.findByPartner(this.resumeKey)[0];
+        this.link.send({ t: 'save', s: mine ? BR.Save.load(mine.id) : null });
+      } else if (m.t === 'start' && V.state(m.s) && (m.pid === 0 || m.pid === 1)) {
         const link = this.link; this.link = null;
-        App().startSession({ mode: 'coop', role: 'guest', state: m.s, me: m.pid, link, partnerProfile: { name: m.name, photos: this.partnerPhotos } });
+        App().startSession({ mode: 'coop', role: 'guest', state: m.s, me: m.pid, link, partnerProfile: { name: this.hostName || V.name(m.name), photos: this.partnerPhotos } });
       }
     },
     decideMerge(later) {
       const m = this.merge;
       const useTheirs = later ? m.theirs > m.mine : m.theirs <= m.mine;
-      if (useTheirs) this.link.send({ t: 'needSave', id: m.theirsId }); else m.decided = true;
+      if (useTheirs) { m.asked = true; this.link.send({ t: 'needSave' }); } else m.decided = true;
       this.render();
     },
     start() {
@@ -334,7 +416,8 @@
                 el('li', {}, a('https://backrooms-wiki.wikidot.com/level-0', 'Level 0')), el('li', {}, a('https://backrooms-wiki.wikidot.com/level-1', 'Level 1')),
                 el('li', {}, a('https://backrooms-wiki.wikidot.com/level-2', 'Level 2')), el('li', {}, a('https://backrooms-wiki.wikidot.com/entity-3', 'Entity 3'))),
               el('p', { class: 'muted' }, '층 순서와 엔티티 이름은 Escape the Backrooms(Fancy Games)를 참고했어요. 그림과 소리는 모두 새로 만들었어요.'),
-              el('p', { class: 'muted' }, '장면 도트: pixelcore(MIT)로 제작'))))));
+              el('p', { class: 'muted' }, '장면 도트: pixelcore(MIT)로 제작'),
+              el('p', { class: 'muted' }, '둘이 연결: PeerJS(MIT). 방 번호를 이어 줄 때만 PeerJS 신호 서버를 쓰고, 사진·채팅은 두 사람 사이에서 암호화되어 오가요.'))))));
     },
   };
 

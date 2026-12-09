@@ -586,7 +586,31 @@
 
   // ───────── 바깥에서 부르는 단일 입구 ─────────
   // 반환: { changed: bool, resolved: bool }
+  // 들어온 행동을 검사한다: 화면에 보이는 선택지·가진 물건·있는 쪽지/방만 받는다 (상대가 보낸 것도 이 길로만 들어온다)
+  const own = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
+  function allowed(s, pid, a) {
+    if (!a || typeof a !== 'object' || typeof a.type !== 'string') return false;
+    if (pid !== 0 && pid !== 1) return false;
+    switch (a.type) {
+      case 'pick': {
+        if (typeof a.key !== 'string' || a.key.length > 120) return false;
+        if (a.key === 'wait') return true;
+        if (a.key.startsWith('panel:')) return !!s.panel[pid];
+        const ch = choicesFor(s, pid);
+        return [...ch.actions, ...ch.moves].some((c) => c.key === a.key && !c.disabled);
+      }
+      case 'use': return own(BR.ITEMS, a.item);
+      case 'give': return own(BR.ITEMS, a.item) && (a.to === 0 || a.to === 1) && Number.isInteger(a.n) && a.n >= 1 && a.n <= 99;
+      case 'mark': return own(s.notes, a.note) && (a.mark === null || ['trust', 'doubt', 'hold'].includes(a.mark));
+      case 'pin': return !!floorOf(s) && own(floorOf(s).rooms, a.room) && typeof a.text === 'string';
+      case 'chat': return typeof a.text === 'string';
+      case 'closePanel': case 'timeout': return true;
+      default: return false;
+    }
+  }
+
   function act(s, pid, a) {
+    if (!allowed(s, pid, a)) return { changed: false };
     const p = s.players[pid];
     if (s.ended && a.type !== 'chat' && a.type !== 'mark' && a.type !== 'pin') return { changed: false };
     switch (a.type) {
@@ -606,8 +630,8 @@
       case 'use': return { changed: useItem(s, pid, a.item) };
       case 'give': return { changed: giveItem(s, pid, a.item, a.n, a.to) };
       case 'mark': if (s.notes[a.note]) { s.notes[a.note].mark = a.mark; return { changed: true }; } return { changed: false };
-      case 'pin': { const t = String(a.text || '').trim().slice(0, 40); if (t) s.world.pins[a.room] = t; else delete s.world.pins[a.room]; return { changed: true }; }
-      case 'chat': { const t = String(a.text || '').trim(); if (!t) return { changed: false }; chat(s, pid, t); s.silentTurns = 0; return { changed: true }; }
+      case 'pin': { const t = String(a.text || '').replace(/[ -]/g, '').trim().slice(0, 40); if (t) s.world.pins[a.room] = t; else delete s.world.pins[a.room]; return { changed: true }; }
+      case 'chat': { const t = String(a.text || '').replace(/[ -]/g, ' ').trim().slice(0, 200); if (!t) return { changed: false }; chat(s, pid, t); s.silentTurns = 0; return { changed: true }; }
       default: return { changed: false };
     }
   }

@@ -11,7 +11,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.resolve(process.argv[2] || path.join(tmpdir(), 'br-coop'));
 mkdirSync(OUT, { recursive: true });
 const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const PORT = 9800 + Math.floor(Math.random() * 100);
+const PORT = 9700 + Math.floor(Math.random() * 100);
 const prof = mkdtempSync(path.join(tmpdir(), 'br-prof-'));
 const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${prof}`, '--no-first-run', '--allow-file-access-from-files', 'about:blank'], { stdio: 'ignore' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -50,8 +50,8 @@ const until = async (p, expr, ms = 8000) => { const t = Date.now(); while (Date.
 let fails = 0;
 const ok = (c, m) => { if (!c) { fails++; console.error('  ✗', m); } else console.log('  ✓', m); };
 
-const seed = (name, color) => `(() => { const k = document.createElement('canvas'); k.width = k.height = 64; const x = k.getContext('2d'); x.fillStyle = '${color}'; x.fillRect(0,0,64,64);
-  localStorage.setItem('br.profile.0', JSON.stringify({ name: '${name}', photos: { base: k.toDataURL('image/png') } })); localStorage.setItem('br.settings', JSON.stringify({ stun: '', waitSec: 15 })); location.reload(); return 1; })()`;
+const seed = (name, color) => `(() => { const k = document.createElement('canvas'); k.width = k.height = 256; const x = k.getContext('2d'); x.fillStyle = '${color}'; x.fillRect(0,0,256,256); const im = x.getImageData(0, 0, 256, 256); let r = 7; for (let i = 0; i < im.data.length; i++) { r = (r * 1103515245 + 12345) & 0x7fffffff; if (i % 4 !== 3) im.data[i] = r & 255; } x.putImageData(im, 0, 0);
+  localStorage.setItem('br.profile.0', JSON.stringify({ name: '${name}', photos: { base: k.toDataURL('image/webp', 0.8) } })); localStorage.setItem('br.settings', JSON.stringify({ stun: '', waitSec: 15 })); location.reload(); return 1; })()`;
 
 const H = await page('host'), G = await page('guest');
 await H.ev(seed('도리', '#c9a')); await G.ev(seed('모모', '#9c7')); await sleep(900);
@@ -59,16 +59,30 @@ await H.ev(seed('도리', '#c9a')); await G.ev(seed('모모', '#9c7')); await sl
 console.log('연결');
 await H.ev(`BR.App.show('lobby', { mode: 'coop' }); 1`);
 await G.ev(`BR.App.show('lobby', { mode: 'coop' }); BR.App.screens.lobby.tab = 'join'; BR.App.screens.lobby.render(); 1`);
-await H.ev(`BR.App.screens.lobby.makeOffer()`);
-const offer = await H.ev(`BR.App.screens.lobby.offer`);
-ok(offer && offer.length > 100, `방 코드 (${offer.length}자)`);
-await G.ev(`BR.App.screens.lobby.makeAnswer(${JSON.stringify(offer)})`);
-const answer = await G.ev(`BR.App.screens.lobby.answer`);
-ok(answer && answer.length > 100, `답장 코드 (${answer.length}자)`);
-await H.ev(`BR.App.screens.lobby.acceptAnswer(${JSON.stringify(answer)})`);
+if (process.env.LINK === 'manual') {
+  await H.ev(`BR.App.screens.lobby.makeOffer()`);
+  const offer = await H.ev(`BR.App.screens.lobby.offer`);
+  ok(offer && offer.length > 100, `직접 코드 (${offer.length}자)`);
+  await G.ev(`BR.App.screens.lobby.makeAnswer(${JSON.stringify(offer)})`);
+  const answer = await G.ev(`BR.App.screens.lobby.answer`);
+  ok(answer && answer.length > 100, `답장 코드 (${answer.length}자)`);
+  await H.ev(`BR.App.screens.lobby.acceptAnswer(${JSON.stringify(answer)})`);
+} else {
+  await H.ev(`BR.App.screens.lobby.makeRoom()`);
+  const code = await H.ev(`BR.App.screens.lobby.code`);
+  ok(/^[A-Z2-9]{5}-[A-Z2-9]{5}$/.test(code), '방 번호: ' + code);
+  await H.shot('coop-room-host');
+  await G.ev(`BR.App.screens.lobby.joinRoom(${JSON.stringify(code.toLowerCase())})`);
+}
+await until(H, `!!BR.App.screens.lobby.pending`, 20000);
+ok(await H.ev(`BR.App.screens.lobby.pending.name`) === '모모', '방장에게 "모모가 들어오려고 해요"');
+ok(await H.ev(`Object.keys(BR.App.screens.lobby.partnerPhotos).length`) === 0, '수락 전에는 사진을 받지 않는다');
+ok(await G.ev(`Object.keys(BR.App.screens.lobby.partnerPhotos).length`) === 0, '수락 전에는 방장 사진도 오지 않는다');
+await H.shot('coop-knock');
+await H.ev(`BR.App.screens.lobby.acceptGuest(); 1`);
 await until(H, `!!BR.App.screens.lobby.partner`);
 ok(await H.ev(`BR.App.screens.lobby.partner.name`) === '모모', '상대 이름 받음');
-ok(await H.ev(`!!BR.App.screens.lobby.partner.photos.base`), '상대 기본 사진 받음 (한 번만 전송)');
+ok(await H.ev(`!!BR.App.screens.lobby.partner.photos.base`), '상대 기본 사진 받음 (' + await H.ev(`BR.App.screens.lobby.partner.photos.base.length`) + '자, 16KB 넘는 크기)');
 await H.shot('coop-lobby-host');
 await H.ev(`[...document.querySelectorAll('#lobby button')].find(b => b.textContent === '시작').click(); 1`);
 await until(G, `BR.App.cur === 'play' && !!BR.App.session`);
@@ -80,12 +94,18 @@ const turn = async (hk, gk) => {
   const t0 = await H.ev(`BR.App.session.state.turn`);
   await H.ev(`BR.App.session.dispatch({ type: 'pick', key: ${JSON.stringify(hk)} }); 1`);
   await G.ev(`BR.App.session.dispatch({ type: 'pick', key: ${JSON.stringify(gk)} }); 1`);
-  await until(G, `BR.App.session.state.turn > ${t0}`);
+  try { await until(G, `BR.App.session.state.turn > ${t0}`); }
+  catch (e) {
+    console.log('DEBUG', hk, gk, await H.ev(`JSON.stringify({ turn: BR.App.session.state.turn, picks: BR.App.session.state.picks, rooms: BR.App.session.state.players.map(p => p.room), link: BR.App.session.link.status, err: BR.App.session.link.lastErr, conn: !!(BR.App.session.link.conn && BR.App.session.link.conn.open) })`),
+      await G.ev(`JSON.stringify({ turn: BR.App.session.state.turn, link: BR.App.session.link.status, size: JSON.stringify(BR.App.session.state).length })`));
+    throw e;
+  }
 };
 // 마주침이면 맞는 대처, 아니면 주어진 키
 const smart = async (p, pid, key) => p.ev(`(() => { const s = BR.App.session.state; const E = BR.Engine;
   if (s.encounter && s.encounter.players.includes(${pid})) { const enc = E.floorOf(s).encounters[s.encounter.key]; const o = enc.options.find(o => o.correct && (!o.needs || E.count(s.players[${pid}], o.needs))); return 'enc:' + o.id; }
-  return ${JSON.stringify(key)}; })()`);
+  const ch = E.choicesFor(s, ${pid}); const k = ${JSON.stringify(key)};
+  return [...ch.actions, ...ch.moves].some((c) => c.key === k) || k.startsWith('panel:') ? k : 'wait'; })()`);
 const step = async (hk, gk) => turn(await smart(H, 0, hk), await smart(G, 1, gk || 'wait'));
 
 console.log('층 0 (같이)');

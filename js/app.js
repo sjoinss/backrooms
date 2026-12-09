@@ -95,14 +95,18 @@
     wire() {
       this.link.on('message', (m) => {
         if (this.role === 'host' && m.t === 'act') {
+          // 들어온 쪽이 보낼 수 있는 행동만 받는다 ('시간 초과' 같은 방장 전용 행동은 막는다). 세부 검사는 엔진이 한다
           const guest = E.other(this.me);
-          const a = m.a || {};
+          const src = m.a && typeof m.a === 'object' ? m.a : {};
+          if (!['pick', 'use', 'give', 'mark', 'pin', 'chat', 'closePanel'].includes(src.type)) return;
+          const a = { type: src.type, key: src.key, item: src.item, n: src.n, to: src.to, note: src.note, mark: src.mark, room: src.room, text: src.text };
           if (a.type === 'pick') a.waitMs = App.settings.waitSec * 1000;
           const r = E.act(this.state, guest, a);
           if (r.changed) this.changed();
         } else if (this.role === 'guest' && m.t === 'state') {
+          if (!BR.Net.valid.state(m.s)) return;
           this.state = m.s;
-          this.waitUntil = m.waitLeft != null ? Date.now() + m.waitLeft : null;
+          this.waitUntil = Number.isFinite(m.waitLeft) ? Date.now() + Math.min(60000, Math.max(0, m.waitLeft)) : null;
           this.persist();
           if (App.cur === 'play') App.screens.play.render();
           if (this.state.ended) setTimeout(() => App.show('end', this.state), 900);

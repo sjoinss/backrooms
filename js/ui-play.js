@@ -277,11 +277,12 @@
       U.clear(this.chatList).append(el('li', { class: 'spacer', 'aria-hidden': 'true' }));
       const last = s.chat.slice(-60);
       for (const c of last) {
-        if (c.from === 'sys') { this.chatList.append(el('li', { class: 'sys', text: c.text })); continue; }
+        if (!c || (c.from !== 'sys' && c.from !== 0 && c.from !== 1)) continue;
+        if (c.from === 'sys') { this.chatList.append(el('li', { class: 'sys', text: String(c.text) })); continue; }
         this.chatList.append(el('li', {}, el('span', { class: 'nm p' + c.from, text: s.players[c.from].name }), c.text));
       }
       if (near) this.chatList.scrollTop = this.chatList.scrollHeight;
-      const lc = [...last].reverse().find((c) => c.from !== 'sys') || last[last.length - 1];
+      const lc = [...last].reverse().find((c) => c && (c.from === 0 || c.from === 1)) || null;
       const open = this.chatBox.classList.contains('open');
       if (open) this.chatSeen = s.chat.length;
       const unread = s.chat.slice(this.chatSeen).filter((c) => c.from !== 'sys' && c.from !== pid).length;
