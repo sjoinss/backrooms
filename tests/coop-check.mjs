@@ -15,7 +15,7 @@ const PORT = 9800 + Math.floor(Math.random() * 100);
 const prof = mkdtempSync(path.join(tmpdir(), 'br-prof-'));
 const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PORT}`, `--user-data-dir=${prof}`, '--no-first-run', '--allow-file-access-from-files', 'about:blank'], { stdio: 'ignore' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const URL_ = pathToFileURL(path.join(ROOT, 'index.html')).href;
+const URL_ = process.env.BR_URL || pathToFileURL(path.join(ROOT, 'index.html')).href;
 
 async function browserWs() {
   for (let i = 0; i < 50; i++) { try { const r = await fetch(`http://127.0.0.1:${PORT}/json/version`); return (await r.json()).webSocketDebuggerUrl; } catch (e) { await sleep(200); } }
