@@ -1,0 +1,119 @@
+// 엔진 자동 진행 테스트: node tests/playthrough.js
+// 혼자 모드와 핫시트(2인) 모드로 층 0~2를 끝까지 지나가는지 확인한다.
+global.window = global;
+global.document = undefined;
+require('../js/util.js');
+require('../js/data/common.js');
+require('../js/data/scenes.js');
+require('../js/data/floor0.js');
+require('../js/data/floor1.js');
+require('../js/data/floor2.js');
+require('../js/data/floors-later.js');
+require('../js/engine.js');
+const E = BR.Engine;
+let fails = 0;
+const ok = (c, m) => { if (!c) { fails++; console.error('  ✗', m); } else console.log('  ✓', m); };
+
+function pick(s, pid, key) {
+  const ch = E.choicesFor(s, pid);
+  const all = [...ch.actions, ...ch.moves];
+  // 마주침이 끼어들면 맞는 대처를 고른다
+  if (ch.encounter) {
+    const enc = E.floorOf(s).encounters[s.encounter.key];
+    const good = enc.options.find((o) => o.correct && (!o.needs || E.count(s.players[pid], o.needs)));
+    E.act(s, pid, { type: 'pick', key: 'enc:' + good.id });
+    return pick(s, pid, key);
+  }
+  if (!all.some((c) => c.key === key) && !key.startsWith('panel:')) {
+    throw new Error(`없는 선택지 ${key} @${s.players[pid].room}: ${all.map((c) => c.key).join(', ')}`);
+  }
+  E.act(s, pid, { type: 'pick', key });
+}
+const run = (s, pid, keys) => keys.forEach((k) => pick(s, pid, k));
+const items = (s, pid) => s.players[pid].items.map((i) => i.id + '×' + i.n).join(' ');
+
+console.log('혼자 모드');
+const s = E.newGame({ mode: 'solo', names: ['도리', '모모'] });
+ok(s.players[0].room === 'f0_start', '층 0 시작 방');
+ok(E.count(s.players[0], 'almond') === 2 && E.count(s.players[0], 'flashlight') === 1, '아몬드워터 2병, 손전등');
+run(s, 0, ['c:note', 'c:radio', 'go:f0_wet', 'c:note', 'c:box', 'go:f0_arch', 'c:grope', 'go:f0_wet', 'go:f0_dark', 'c:note', 'go:f0_flicker', 'c:wait',
+  'go:f0_doors', 'go:f0_dry', 'c:take', 'go:f0_red', 'c:peel']);
+ok(E.count(s.players[0], 'ladder_part') === 4, '사다리 부품 4개: ' + items(s, 0));
+E.act(s, 0, { type: 'use', item: 'ladder_part' });
+ok(E.count(s.players[0], 'ladder') === 1, '사다리 조립');
+run(s, 0, ['go:f0_dry', 'go:f0_doors', 'go:f0_ladder', 'c:set', 'c:climb']);
+ok(E.count(s.players[0], 'key0') === 1, '나무 문 열쇠');
+run(s, 0, ['go:f0_pits']);
+ok(s.players[0].room === 'f0_pits', '구멍 방 문 열림');
+run(s, 0, ['c:step', 'c:breath', 'c:step', 'c:step', 'go:f0_vent', 'c:pry', 'c:enter']);
+ok(s.floor === 1 && s.players[0].room === 'f1_entry', '층 1 도착');
+ok(Object.keys(s.notes).length === 3, '층 0 쪽지 3장');
+
+run(s, 0, ['c:note', 'go:f1_garA', 'c:count', 'go:f1_garB', 'c:count', 'c:box', 'go:f1_gate', 'c:plate', 'go:f1_garB', 'go:f1_garC', 'c:count', 'c:car41',
+  'go:f1_office', 'c:note', 'c:drawer', 'go:f1_garC', 'go:f1_garB', 'go:f1_garA', 'go:f1_entry', 'go:f1_store', 'c:crate', 'c:shelf', 'go:f1_drawing', 'c:note',
+  'go:f1_dark', 'c:grope']);
+ok(E.count(s.players[0], 'key1') === 4, '철문 열쇠 4개: ' + items(s, 0));
+// 어두운 통로에 두 번째로 들어오면 흉내 내는 것
+run(s, 0, ['go:f1_garA', 'go:f1_dark']);
+ok(s.encounter && s.encounter.key === 'mimic', '스킨스틸러 흉내 이벤트');
+E.act(s, 0, { type: 'pick', key: 'enc:ask' });
+ok(s.encounter && s.encounter.turnsLeft === 2, '확인 질문은 턴만 쓴다');
+E.act(s, 0, { type: 'pick', key: 'enc:hide' });
+ok(!s.encounter, '문 뒤로 숨어 피함');
+run(s, 0, ['go:f1_garA', 'go:f1_garB', 'go:f1_gate', 'c:unlock', 'c:again', 'go:f1_elev']);
+ok(s.players[0].room === 'f1_elev', '철문 두 번 열고 엘리베이터 홀');
+pick(s, 0, 'c:buttons');
+ok(s.panel[0] === 'colors', '버튼 패널');
+E.act(s, 0, { type: 'pick', key: 'panel:' + JSON.stringify({ red: 3, blue: 2, yellow: 1, white: 4 }) });
+ok(s.world.flags.elev_open, '엘리베이터 코드');
+run(s, 0, ['c:ride']);
+ok(s.floor === 2 && s.players[1].active, '층 2 도착, 모모 합류');
+
+run(s, 0, ['go:f2_west', 'go:f2_roomA', 'c:note', 'go:f2_west', 'go:f2_hub', 'go:f2_north', 'go:f2_roomB', 'c:note', 'go:f2_east', 'c:note', 'go:f2_hub']);
+ok(['n2_a', 'n2_b', 'n2_c'].every((n) => s.notes[n]), '층 2 쪽지 3장');
+pick(s, 0, 'c:term');
+E.act(s, 0, { type: 'pick', key: 'panel:들었어' });
+ok(s.world.flags.term_ok, '단말기 암호 "들었어"');
+run(s, 0, ['go:f2_east', 'go:f2_gate', 'c:g1', 'go:f2_pipes', 'c:go']);
+ok(s.ended && s.ended.type === 'wip' && s.floor === 3, '층 3 (아직 비어 있음) → 끝 화면');
+console.log('  상태: 턴', s.turn, '체력', s.players[0].hp, '정신력', s.players[0].san, '소리', s.world.sound);
+
+console.log('핫시트(2인) 모드');
+const h = E.newGame({ mode: 'hotseat', names: ['도리', '모모'] });
+ok(h.players[0].room === 'f0_start' && h.players[1].room === 'f0_doors', '서로 다른 방에서 시작');
+E.act(h, 0, { type: 'pick', key: 'c:note' });
+ok(h.turn === 0, '한 명만 고르면 턴이 넘어가지 않는다');
+E.act(h, 1, { type: 'pick', key: 'go:f0_flicker' });
+ok(h.turn === 1, '둘 다 고르면 한 턴');
+E.act(h, 0, { type: 'pick', key: 'go:f0_flicker' });
+E.act(h, 1, { type: 'timeout' });
+ok(h.players[0].room === 'f0_flicker' && h.players[1].room === 'f0_flicker', '같은 방에서 만남 (상대는 기다림 처리)');
+E.act(h, 0, { type: 'give', item: 'almond', n: 1, to: 1 });
+ok(E.count(h.players[1], 'almond') === 1 && /건넸다/.test(h.chat[h.chat.length - 1].text), '건네기 + 채팅 한 줄: ' + h.chat[h.chat.length - 1].text);
+// 소리 → 박테리아
+E.act(h, 0, { type: 'pick', key: 'c:speak' });
+E.act(h, 1, { type: 'pick', key: 'c:speak' });
+ok(h.encounter && h.encounter.players.length === 2, '소리 2 이상 → 박테리아 마주침 (둘 다)');
+E.act(h, 0, { type: 'pick', key: 'enc:run' });
+E.act(h, 1, { type: 'pick', key: 'enc:hide' });
+ok(!h.encounter && h.players[0].hp === 7, '한 명이 맞게 대처하면 물러난다, 틀린 사람은 체력 -3');
+// 쓰러짐과 일으키기
+h.players[1].hp = 1;
+h.world.sound = 0;
+E.act(h, 0, { type: 'pick', key: 'go:f0_start' });
+E.act(h, 1, { type: 'pick', key: 'go:f0_start' });
+h.players[1].hp = 0;
+E.act(h, 0, { type: 'pick', key: 'c:rest' });
+E.act(h, 1, { type: 'pick', key: 'c:rest' });
+ok(h.players[1].down, '체력 0 → 쓰러짐');
+const ch = E.choicesFor(h, 0);
+ok(ch.actions.some((a) => a.key === 'revive'), '동료가 일으키기 선택지');
+E.act(h, 0, { type: 'pick', key: 'revive' });
+ok(!h.players[1].down && h.players[1].hp === 3, '아몬드워터 1개로 체력 3 회복');
+// 정신력 ≤ 2 → 가짜 선택지
+h.players[0].san = 2;
+ok(E.choicesFor(h, 0).actions.some((a) => a.fake), '정신력 2 이하 가짜 선택지');
+ok(E.exprFor(h, 0) === 'blank', '표정 멍함');
+
+console.log(fails ? `실패 ${fails}` : '모두 통과');
+process.exit(fails ? 1 : 0);

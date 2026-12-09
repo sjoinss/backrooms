@@ -1,0 +1,669 @@
+// 플레이 엔진: 상태는 순수 JSON (저장·네트워크 전송 그대로). 화면은 view()만 읽는다.
+(function (BR) {
+  'use strict';
+  const U = BR.util;
+  const MAX_SLOTS = 6;
+  const SAN_LOW = 4, SAN_GLITCH = 2;
+
+  // ───────── 상태 만들기 ─────────
+  function newPlayer(name, npc) {
+    return { name, room: null, hp: 10, san: 10, items: [], flags: {}, vars: {}, visits: {}, down: false,
+      flash: null, flashUntil: -1, npc: !!npc, active: !npc, waiting: false };
+  }
+
+  function newGame({ mode, names, partnerKey }) {
+    const s = {
+      v: 1, id: U.uid(), mode, partnerKey: partnerKey || (mode === 'coop' ? U.uid() : null),
+      createdAt: Date.now(), savedAt: Date.now(),
+      floor: 0, turn: 0, quietTurns: 0, silentTurns: 0,
+      world: { flags: {}, doors: {}, seen: {}, sound: 0, visited: {}, encUsed: {}, pins: {}, lastSafe: null, leftDown: false, noise: 0 },
+      players: [newPlayer(names[0] || '도리'), newPlayer(names[1] || '모모', mode === 'solo')],
+      notes: {}, noteOrder: 0,
+      log: [], chat: [], logSeq: 0,
+      encounter: null, picks: {}, panel: {}, ended: null, pickDeadline: null,
+    };
+    startFloor(s, 0, true);
+    return s;
+  }
+
+  const floorOf = (s) => BR.floors[s.floor];
+  const roomOf = (s, id) => floorOf(s).rooms[id];
+  const other = (pid) => (pid === 0 ? 1 : 0);
+  const present = (s, pid) => { const p = s.players[pid]; return p.active && !p.waiting; };
+  const partnerHere = (s, pid) => { const q = s.players[other(pid)]; return present(s, other(pid)) && q.room === s.players[pid].room; };
+
+  // ───────── 기록 ─────────
+  function log(s, to, lines, kind) {
+    if (!lines || !lines.length) return;
+    s.log.push({ n: ++s.logSeq, to, kind: kind || 'text', lines: lines.slice(), turn: s.turn });
+    if (s.log.length > 240) s.log.splice(0, s.log.length - 240);
+  }
+  function chat(s, from, text, npc) {
+    s.chat.push({ n: ++s.logSeq, from, text: String(text).slice(0, 200), npc: !!npc, t: Date.now() });
+    if (s.chat.length > 120) s.chat.splice(0, s.chat.length - 120);
+  }
+  function fill(s, pid, text) {
+    const me = s.players[pid].name, you = s.players[other(pid)].name;
+    return text.replace(/\{me\}\{ga\}/g, U.ga(me)).replace(/\{you\}\{reul\}/g, U.reul(you))
+      .replace(/\{me\}/g, me).replace(/\{you\}/g, you);
+  }
+
+  // ───────── 소지품 ─────────
+  const count = (p, id) => { const it = p.items.find((x) => x.id === id); return it ? it.n : 0; };
+  function give(s, pid, id, n) {
+    const p = s.players[pid]; n = n || 1;
+    const it = p.items.find((x) => x.id === id);
+    if (it) { it.n += n; return true; }
+    if (p.items.length >= MAX_SLOTS) {
+      log(s, pid, [`가방이 꽉 찼다. ${BR.ITEMS[id].name}${U.reul(BR.ITEMS[id].name).slice(-1)} 바닥에 두었다.`], 'result');
+      const k = p.room; s.world.flags['floor_item:' + k + ':' + id] = (s.world.flags['floor_item:' + k + ':' + id] || 0) + n;
+      return false;
+    }
+    p.items.push({ id, n });
+    return true;
+  }
+  function take(s, pid, id, n) {
+    const p = s.players[pid]; n = n || 1;
+    const it = p.items.find((x) => x.id === id);
+    if (!it) return false;
+    it.n -= n;
+    if (it.n <= 0) p.items.splice(p.items.indexOf(it), 1);
+    return true;
+  }
+
+  // ───────── 조건 ─────────
+  function cmp(a, op, b) { return op === '<' ? a < b : op === '<=' ? a <= b : op === '>' ? a > b : op === '>=' ? a >= b : a === b; }
+  function test(s, pid, c) {
+    if (!c) return true;
+    const p = s.players[pid], w = s.world;
+    for (const [k, v] of Object.entries(c)) {
+      switch (k) {
+        case 'flag': if (!w.flags[v]) return false; break;
+        case 'noFlag': if (w.flags[v]) return false; break;
+        case 'pflag': if (!p.flags[v]) return false; break;
+        case 'noPflag': if (p.flags[v]) return false; break;
+        case 'has': { const [id, n] = Array.isArray(v) ? v : [v, 1]; if (count(p, id) < n) return false; break; }
+        case 'noHas': if (count(p, v) > 0) return false; break;
+        case 'note': if (!(Array.isArray(v) ? v : [v]).every((id) => s.notes[id])) return false; break;
+        case 'noNote': if (s.notes[v]) return false; break;
+        case 'soundGte': if (w.sound < v) return false; break;
+        case 'sanLt': if (p.san >= v) return false; break;
+        case 'dark': if (isDark(s) !== v) return false; break;
+        case 'solo': if ((s.mode === 'solo') !== v) return false; break;
+        case 'coop': if ((s.mode !== 'solo') !== v) return false; break;
+        case 'partnerHere': if (partnerHere(s, pid) !== v) return false; break;
+        case 'partnerAway': if ((s.mode !== 'solo' && present(s, other(pid)) && !partnerHere(s, pid)) !== v) return false; break;
+        case 'partnerPflag': if (!s.players[other(pid)].flags[v]) return false; break;
+        case 'pvar': { const [name, op, n] = v; if (!cmp(p.vars[name] || 0, op, n)) return false; break; }
+        case 'visitsGte': if ((p.visits[p.room] || 0) < v) return false; break;
+        case 'any': if (!v.some((cc) => test(s, pid, cc))) return false; break;
+        case 'not': if (test(s, pid, v)) return false; break;
+        default: break;
+      }
+    }
+    return true;
+  }
+
+  // ───────── 정전 주기 (층 2) ─────────
+  function isDark(s, turn) {
+    const b = floorOf(s).blackout; if (!b) return false;
+    const t = (turn == null ? s.turn : turn) - (s.floorTurn0 || 0); // 층에 들어온 턴부터 센다
+    return t >= 0 && t % (b.on + b.off) >= b.on;
+  }
+
+  // ───────── 효과 ─────────
+  function setFlash(s, pid, expr) { const p = s.players[pid]; p.flash = expr; p.flashUntil = s.turn + 1; }
+  function addSound(s, pid, n) {
+    const p = s.players[pid];
+    if (n > 0 && p.flags.quietRun) { delete p.flags.quietRun; return; }
+    s.world.sound = U.clamp(s.world.sound + n, 0, 3);
+    if (n > 0) { s.world.noise = pid; s._noisy = true; }
+  }
+  function stat(s, pid, key, n) {
+    const p = s.players[pid];
+    if (p.npc) return;
+    p[key] = U.clamp(p[key] + n, 0, 10);
+    if (n < 0 && key === 'hp' && p.hp > 0) setFlash(s, pid, 'surprise');
+  }
+
+  // effects를 차례로 적용한다. false를 돌려주면 이후 효과는 멈춘다 (층 이동 실패 등)
+  function apply(s, pid, effects, out) {
+    for (const e of effects || []) {
+      if (e.solo === true && s.mode !== 'solo') continue;
+      if (e.coop === true && s.mode === 'solo') continue;
+      if (e.give) give(s, pid, e.give, e.n);
+      if (e.take) take(s, pid, e.take, e.n);
+      if (e.flag) s.world.flags[e.flag] = true;
+      if (e.unflag) delete s.world.flags[e.unflag];
+      if (e.pflag) s.players[pid].flags[e.pflag] = true;
+      if (e.unpflag) delete s.players[pid].flags[e.unpflag];
+      if (e.partnerUnpflag) delete s.players[other(pid)].flags[e.partnerUnpflag];
+      if (e.hp) stat(s, pid, 'hp', e.hp);
+      if (e.san) stat(s, pid, 'san', e.san);
+      if (e.sound) addSound(s, pid, e.sound);
+      if (e.expr) setFlash(s, pid, e.expr);
+      if (e.note) findNote(s, pid, e.note, out);
+      if (e.open) openDoor(s, s.players[pid].room, e.open);
+      if (e.text) out.push(...e.text);
+      if (e.sys) chat(s, 'sys', fill(s, pid, e.sys));
+      if (e.npc) chat(s, 1, e.npc, true);
+      if (e.pvar) { const [name, add] = e.pvar; const p = s.players[pid]; const before = p.vars[name] || 0; p.vars[name] = before + add; onPvar(s, pid, name, p.vars[name], out); }
+      if (e.panel) s.panel[pid] = e.panel;
+      if (e.torch) s.players[pid].flags.torch = s.turn + 1;
+      if (e.loseRandom) loseRandom(s, pid, out);
+      if (e.join) joinMomo(s, pid);
+      if (e.encounter) startEncounter(s, e.encounter, s.players[pid].room);
+      if (e.floor != null) { if (!changeFloor(s, pid, e.floor, out)) return false; }
+    }
+    return true;
+  }
+
+  function onPvar(s, pid, name, value, out) {
+    const r = roomOf(s, s.players[pid].room);
+    const h = r && r.onPvar && r.onPvar[name] && r.onPvar[name][value];
+    if (h) apply(s, pid, h, out);
+  }
+
+  function findNote(s, pid, id, out) {
+    if (s.notes[id]) return;
+    s.notes[id] = { floor: s.floor, room: s.players[pid].room, mark: null, order: ++s.noteOrder, by: pid };
+    const note = floorOf(s).notes[id];
+    out.push('쪽지: "' + note.text.map((t) => (typeof t === 'string' ? t : t.u)).join('') + '"');
+    chat(s, 'sys', `${U.ga(s.players[pid].name)} 쪽지를 찾았다. (수첩 › 쪽지)`);
+  }
+
+  function loseRandom(s, pid, out) {
+    const p = s.players[pid];
+    // 진행에 꼭 필요한 열쇠·부품은 빼고 고른다 (막힘 방지)
+    const pool = p.items.filter((it) => !/^key|ladder/.test(it.id));
+    out.push('불이 꺼졌다가 켜진다.');
+    if (!pool.length) { out.push('가방을 더듬는다. 다행히 없어진 것은 없다.'); return; }
+    const pick = pool[Math.floor(U.rng(s.turn * 31 + s.floor + 7)() * pool.length)];
+    take(s, pid, pick.id, 1);
+    out.push(`가방이 가볍다. ${BR.ITEMS[pick.id].name} 하나가 없어졌다.`);
+    setFlash(s, pid, 'surprise');
+  }
+
+  function joinMomo(s, pid) {
+    const m = s.players[1];
+    if (m.active) return;
+    m.active = true; m.room = s.players[0].room;
+    log(s, 'all', ['기계 소리 사이로 발소리. 모모가 문으로 들어온다.', '둘 다 말없이 웃는다.'], 'event');
+    chat(s, 1, '도리! 여기야. 이제 같이 가.', true);
+  }
+
+  // ───────── 문 ─────────
+  const doorKey = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
+  function doorsOf(s, roomId) {
+    // 방이 직접 적은 문 + 다른 방이 이 방을 가리키는 문(거울)
+    const f = floorOf(s), list = [];
+    const own = (f.rooms[roomId].doors || []);
+    for (const d of own) list.push({ ...d, own: true });
+    for (const [rid, r] of Object.entries(f.rooms)) {
+      if (rid === roomId) continue;
+      for (const d of r.doors || []) if (d.to === roomId && !own.some((o) => o.to === rid)) list.push({ to: rid, state: d.state, own: false });
+    }
+    return list;
+  }
+  function doorState(s, a, b) {
+    const k = doorKey(a, b);
+    if (s.world.doors[k]) return s.world.doors[k];
+    const d = doorsOf(s, a).find((x) => x.to === b);
+    return d && d.state === 'locked' ? 'locked' : 'open';
+  }
+  function openDoor(s, a, b) { s.world.doors[doorKey(a, b)] = 'open'; }
+
+  // ───────── 방 들어가기 ─────────
+  function enterRoom(s, pid, roomId, opts) {
+    const p = s.players[pid], r = roomOf(s, roomId), out = [];
+    const from = p.room;
+    p.room = roomId;
+    p.visits[roomId] = (p.visits[roomId] || 0) + 1;
+    s.world.visited[roomId] = true;
+    if (from) s.world.seen[doorKey(from, roomId)] = true;
+    if (r.safe) s.world.lastSafe = roomId;
+    const head = r.name;
+    if (p.visits[roomId] === 1 && r.textFirst && opts && opts.arrive) out.push(...r.textFirst);
+    out.push(...(r.text || []));
+    for (const ti of r.textIf || []) if (test(s, pid, ti.if)) out.push(...ti.text);
+    apply(s, pid, r.enter, out);
+    const onceKey = 'once:' + roomId;
+    if (!s.world.flags[onceKey] && r.enterOnce) { s.world.flags[onceKey] = true; apply(s, pid, r.enterOnce, out); }
+    log(s, pid, [head], 'room');
+    log(s, pid, out);
+    // 솔로 동행 중인 모모는 따라온다
+    if (s.mode === 'solo' && pid === 0 && s.players[1].active) s.players[1].room = roomId;
+    if (s.mode !== 'solo' && opts && opts.announce && present(s, other(pid))) chat(s, 'sys', `${U.ga(p.name)} ${r.name}에 도착했다.`);
+    // 정해진 이벤트
+    const ev = r.enterEvent;
+    if (ev && !s.encounter && !s.world.encUsed[s.floor + ':' + ev.encounter] && test(s, pid, ev.if)) startEncounter(s, ev.encounter, roomId);
+  }
+
+  // ───────── 층 ─────────
+  function startFloor(s, n, first) {
+    s.floor = n;
+    const f = floorOf(s);
+    s.encounter = null; s.world.sound = 0; s.quietTurns = 0; s.picks = {}; s.panel = {}; s.floorTurn0 = s.turn + 1;
+    if (!f || !Object.keys(f.rooms).length) { s.ended = { type: 'wip', floor: n }; return; }
+    log(s, 'all', [f.title], 'floor');
+    const starts = s.mode === 'solo' ? [f.start.solo, f.start.solo] : f.start.coop;
+    s.players.forEach((p, i) => {
+      p.vars = {}; p.flags = {}; p.visits = {};
+      if (s.mode === 'solo' && i === 1) { p.room = p.active ? starts[0] : null; return; }
+      p.room = null;
+      if (p.waiting) { p.room = starts[i]; return; }
+      enterRoom(s, i, starts[i], { arrive: true });
+    });
+    s.world.lastSafe = s.world.lastSafe && roomOf(s, s.world.lastSafe) ? s.world.lastSafe : starts[0];
+    if (!first) s.savedAt = Date.now();
+  }
+
+  function changeFloor(s, pid, n, out) {
+    if (s.mode !== 'solo') {
+      const q = s.players[other(pid)];
+      if (!q.waiting && q.room !== s.players[pid].room) {
+        out.push(`${U.ga(q.name)} 아직 오지 않았다. 함께 가야 한다.`);
+        return false;
+      }
+      if (q.down) s.world.leftDown = true;
+      if (q.waiting) chat(s, 'sys', `${U.eun(q.name)} 기다리던 자리에서 뒤따라온다.`);
+    }
+    log(s, pid, out.splice(0));
+    startFloor(s, n);
+    return true;
+  }
+
+  // ───────── 마주침 (3턴 판단) ─────────
+  function startEncounter(s, key, roomId) {
+    const enc = floorOf(s).encounters[key];
+    if (!enc || s.encounter) return false;
+    const victims = s.players.map((p, i) => i).filter((i) => present(s, i) && !s.players[i].npc && s.players[i].room === roomId && !s.players[i].down);
+    if (!victims.length) return false;
+    if (enc.once) s.world.encUsed[s.floor + ':' + key] = true;
+    s.encounter = { key, room: roomId, turnsLeft: 3, players: victims, asked: false, startTurn: s.turn };
+    s.world.sound = 3;
+    const solo = s.mode === 'solo';
+    for (const i of victims) { log(s, i, (solo && enc.textSolo) || enc.text, 'danger'); }
+    chat(s, 'sys', `${U.josa(BR.ENTITIES[enc.entity].name, '과', '와')} 마주쳤다.`);
+    return true;
+  }
+
+  function endEncounter(s, ok) {
+    const e = s.encounter; if (!e) return;
+    const enc = floorOf(s).encounters[e.key];
+    for (const i of e.players) log(s, i, ok ? enc.success : enc.timeout, ok ? 'result' : 'danger');
+    s.encounter = null;
+    s.world.sound = 1; s.quietTurns = 0;
+  }
+
+  function resolveEncounter(s, picks) {
+    const e = s.encounter; if (!e) return;
+    if (e.startTurn === s.turn && !e.players.some((pid) => picks[pid] && picks[pid].startsWith('enc:'))) return; // 이번 턴에 막 나타났다
+    const enc = floorOf(s).encounters[e.key];
+    const solo = s.mode === 'solo';
+    let success = false;
+    for (const pid of e.players) {
+      const pick = picks[pid];
+      if (!pick || !pick.startsWith('enc:')) continue;
+      const opt = enc.options.find((o) => o.id === pick.slice(4));
+      if (!opt) continue;
+      const out = [];
+      log(s, pid, [opt.label], 'choice');
+      apply(s, pid, opt.effects, out);
+      out.push(...((solo && opt.textSolo) || opt.text || []));
+      if (opt.correct) success = true;
+      else if (opt.wrong) { apply(s, pid, [{ hp: opt.wrong.hp }, { san: opt.wrong.san }, { sound: opt.wrong.sound }].filter((x) => Object.values(x)[0]), out); }
+      if (opt.neutral && opt.id === 'ask') e.asked = true;
+      log(s, pid, out, opt.wrong ? 'danger' : 'result');
+    }
+    if (success) { endEncounter(s, true); return; }
+    e.turnsLeft -= 1;
+    if (e.turnsLeft <= 0) {
+      for (const pid of e.players) stat(s, pid, 'hp', -5);
+      endEncounter(s, false);
+    }
+  }
+
+  // ───────── 선택지 목록 (화면용) ─────────
+  const FAKE = ['벽 속의 문을 연다', '천장의 불빛을 붙잡는다', '모모의 웃음소리를 따라간다', '바닥 아래로 내려간다'];
+  function choicesFor(s, pid) {
+    const p = s.players[pid], f = floorOf(s);
+    const res = { actions: [], moves: [], encounter: false, down: p.down, panel: s.panel[pid] || null };
+    if (s.ended || !p.room) return res;
+    if (p.down) { res.actions.push({ key: 'wait', label: '쓰러져 있다 (기다린다)' }); return res; }
+    if (s.encounter && s.encounter.players.includes(pid)) {
+      res.encounter = true;
+      const enc = f.encounters[s.encounter.key];
+      for (const o of enc.options) if (!o.needs || count(p, o.needs) > 0) res.actions.push({ key: 'enc:' + o.id, label: o.label });
+      res.actions = res.actions.slice(0, 4);
+      return res;
+    }
+    const r = roomOf(s, p.room);
+    // 동료 일으키기
+    const q = s.players[other(pid)];
+    if (partnerHere(s, pid) && q.down) res.actions.push({ key: 'revive', label: `${U.reul(q.name)} 일으킨다 (아몬드워터 1)`, disabled: count(p, 'almond') < 1 });
+    for (const c of r.choices || []) {
+      if (!test(s, pid, c.if)) continue;
+      if (c.once && s.world.flags['done:' + p.room + ':' + c.id]) continue;
+      res.actions.push({ key: 'c:' + c.id, label: c.label });
+    }
+    for (const d of doorsOf(s, p.room)) {
+      const st = doorState(s, p.room, d.to);
+      const seen = s.world.visited[d.to];
+      const name = roomOf(s, d.to).name;
+      res.moves.push({ key: 'go:' + d.to, label: seen ? `${name}(으)로 간다` : '문을 열고 들어간다', room: d.to, locked: st === 'locked', seen: !!seen });
+    }
+    // 같은 방에 문이 여러 개인데 모두 미확인이면 이름 대신 방향으로 구분
+    const unseen = res.moves.filter((m) => !m.seen);
+    if (unseen.length > 1) unseen.forEach((m, i) => { m.label = ['왼쪽 문으로 간다', '오른쪽 문으로 간다', '앞쪽 문으로 간다', '뒤쪽 문으로 간다'][i] || m.label; });
+    for (const m of res.moves) m.label = m.label.replace('(으)로', U.hasJong(roomOf(s, m.room).name) && !/ㄹ$/.test(roomOf(s, m.room).name) ? '으로' : '로');
+    // 정신력 ≤ 2: 가짜 선택지
+    if (p.san <= SAN_GLITCH) {
+      const fk = FAKE[(s.turn + pid) % FAKE.length];
+      const at = (s.turn * 7 + pid) % (res.actions.length + 1);
+      res.actions.splice(at, 0, { key: 'fake:' + fk, label: fk, fake: true });
+    }
+    return res;
+  }
+
+  // ───────── 한 사람의 선택 처리 ─────────
+  function resolvePick(s, pid, pick) {
+    const p = s.players[pid];
+    if (!pick || pick === 'wait' || p.down) { if (pick === 'wait' && !p.down) log(s, pid, ['기다린다.'], 'choice'); return; }
+    if (pick.startsWith('enc:')) return; // 마주침은 따로
+    const out = [];
+    if (pick === 'revive') {
+      const q = s.players[other(pid)];
+      if (q.down && partnerHere(s, pid) && take(s, pid, 'almond', 1)) {
+        q.down = false; q.hp = 3; q.san = Math.max(q.san, 3);
+        log(s, pid, [`${U.reul(q.name)} 일으킨다.`], 'choice');
+        log(s, 'all', [`아몬드워터를 입에 흘려 넣는다. ${U.ga(q.name)} 눈을 뜬다.`], 'result');
+        chat(s, 'sys', `${U.ga(p.name)} ${U.reul(q.name)} 일으켰다.`);
+      }
+      return;
+    }
+    if (pick.startsWith('fake:')) {
+      log(s, pid, [pick.slice(5)], 'choice');
+      log(s, pid, ['손이 벽지를 짚었다. 아무것도 없었다.'], 'result');
+      return;
+    }
+    if (pick.startsWith('panel:')) { resolvePanel(s, pid, pick.slice(6)); return; }
+    if (pick.startsWith('go:')) {
+      const to = pick.slice(3);
+      const d = doorsOf(s, p.room).find((x) => x.to === to);
+      if (!d) return;
+      log(s, pid, [roomOf(s, to) && s.world.visited[to] ? `${roomOf(s, to).name}(으)로 간다.`.replace('(으)로', U.hasJong(roomOf(s, to).name) ? '으로' : '로') : '문을 연다.'], 'choice');
+      if (doorState(s, p.room, to) === 'locked') {
+        if (d.needs && test(s, pid, d.needs)) {
+          if (d.take) take(s, pid, d.take, 1);
+          openDoor(s, p.room, to);
+          log(s, pid, [d.openText || '문이 열린다.'], 'result');
+        } else { log(s, pid, [d.lockedText || '잠겨 있다.'], 'result'); return; }
+      } else if (d.own && d.needs && d.state !== 'locked' && !test(s, pid, d.needs)) { /* 매번 검사하는 문(구멍 방 등) */ log(s, pid, [d.lockedText || '지나갈 수 없다.'], 'result'); return; }
+      if (isDark(s) && floorOf(s).blackout) addSound(s, pid, 1); // 정전 중 이동
+      enterRoom(s, pid, to, { announce: true });
+      return;
+    }
+    if (pick.startsWith('c:')) {
+      const id = pick.slice(2);
+      const r = roomOf(s, p.room);
+      const c = (r.choices || []).find((x) => x.id === id);
+      if (!c || !test(s, pid, c.if)) return;
+      if (c.once) s.world.flags['done:' + p.room + ':' + c.id] = true;
+      log(s, pid, [c.label], 'choice');
+      // 층 이동이 있는 선택지는 먼저 같이 갈 수 있는지 본다
+      const fl = (c.effects || []).find((e) => e.floor != null);
+      if (fl && s.mode !== 'solo') {
+        const q = s.players[other(pid)];
+        if (!q.waiting && q.room !== p.room) { log(s, pid, [`${U.ga(q.name)} 아직 오지 않았다. 함께 가야 한다.`], 'result'); if (c.once) delete s.world.flags['done:' + p.room + ':' + c.id]; return; }
+      }
+      out.push(...(c.text || []));
+      apply(s, pid, c.effects, out);
+      log(s, pid, out, 'result');
+    }
+  }
+
+  function resolvePanel(s, pid, value) {
+    const f = floorOf(s), kind = s.panel[pid], out = [];
+    delete s.panel[pid];
+    if (kind === 'colors') {
+      let v; try { v = JSON.parse(value); } catch (e) { v = {}; }
+      const code = f.elevatorCode;
+      log(s, pid, [`버튼: 빨강 ${v.red || 0} · 파랑 ${v.blue || 0} · 노랑 ${v.yellow || 0} · 흰색 ${v.white || 0}`], 'choice');
+      if (['red', 'blue', 'yellow', 'white'].every((k) => (v[k] || 0) === code[k])) {
+        apply(s, pid, [{ flag: 'elev_open' }, { expr: 'joy' }], out);
+        log(s, pid, ['딩. 엘리베이터 문이 열린다.'], 'result');
+        chat(s, 'sys', '엘리베이터 문이 열렸다.');
+      } else { addSound(s, pid, 1); log(s, pid, ['버저가 길게 운다. 문은 그대로다.'], 'danger'); }
+    } else if (kind === 'code') {
+      const v = String(value || '').replace(/\s/g, '');
+      log(s, pid, [`입력: ${v || '(빈칸)'}`], 'choice');
+      if (v === f.terminalCode) {
+        apply(s, pid, [{ flag: 'term_ok' }, { expr: 'joy' }], out);
+        log(s, pid, ['화면에 글자가 뜬다. "게이트 1".'], 'result');
+        chat(s, 'sys', '단말기 암호가 풀렸다.');
+      } else { addSound(s, pid, 1); log(s, pid, ['삑. 화면이 붉게 깜박인다.'], 'danger'); }
+    }
+  }
+
+  // ───────── 턴 진행 ─────────
+  function requiredPids(s) {
+    return s.players.map((p, i) => i).filter((i) => present(s, i) && !s.players[i].npc && !s.players[i].down);
+  }
+
+  // 한 턴 끝: 시간, 소리, 정전, 정신력, 마주침, 쓰러짐
+  function tick(s) {
+    s.turn += 1;
+    const f = floorOf(s);
+    if (!f || s.ended) return;
+    // 소리는 3턴 조용하면 1 내려간다
+    if (s._noisy) s.quietTurns = 0; else if (!s.encounter && ++s.quietTurns >= 3) { s.world.sound = Math.max(0, s.world.sound - 1); s.quietTurns = 0; }
+    s._noisy = false;
+    const dark = isDark(s);
+    if (f.blackout) {
+      if (dark) log(s, 'all', ['형광등이 한꺼번에 꺼진다.'], 'danger');
+      else if (isDark(s, s.turn + 1)) log(s, 'all', ['형광등이 떨리기 시작한다.'], 'event');
+      else if (isDark(s, s.turn - 1)) log(s, 'all', ['불이 다시 들어온다.'], 'event');
+    }
+    s.players.forEach((p, i) => {
+      if (!present(s, i) || p.npc || p.down) return;
+      const r = roomOf(s, p.room);
+      const torch = p.flags.torch && p.flags.torch >= s.turn;
+      if (dark && !r.safe && !torch) stat(s, i, 'san', -1);
+      if (r.safe && s.turn % 3 === 0) stat(s, i, 'san', 1);
+      if (s.mode !== 'solo' && partnerHere(s, i) && s.turn % 4 === 0) stat(s, i, 'san', 1);
+    });
+    // 긴 침묵 (둘이 할 때 채팅 없이 12턴)
+    if (s.mode !== 'solo') { if (++s.silentTurns >= 12) { s.silentTurns = 0; s.players.forEach((p, i) => { if (present(s, i) && !p.down) stat(s, i, 'san', -1); }); log(s, 'all', ['한참 동안 아무도 말하지 않았다.'], 'event'); } }
+    // 마주침 시작
+    if (!s.encounter) {
+      const enc = f.encounters.main;
+      const t = enc && enc.trigger;
+      if (t && !(enc.once && s.world.encUsed[s.floor + ':main'])) {
+        const hot = s.world.sound >= t.soundGte || (t.darkSoundGte && dark && s.world.sound >= t.darkSoundGte);
+        if (hot) {
+          // 소리를 낸 사람이 있는 방, 안전한 방이면 다른 사람
+          const order = [s.world.noise, other(s.world.noise)];
+          for (const i of order) {
+            const p = s.players[i];
+            if (!present(s, i) || p.npc || p.down || !p.room) continue;
+            if (roomOf(s, p.room).safe) continue;
+            if (startEncounter(s, 'main', p.room)) break;
+          }
+        }
+      }
+    }
+    // 쓰러짐
+    s.players.forEach((p, i) => {
+      if (!present(s, i) || p.npc || p.down) return;
+      if (p.hp <= 0 || p.san <= 0) {
+        p.down = true; p.hp = 0;
+        log(s, 'all', [`${U.ga(p.name)} 쓰러졌다.`], 'danger');
+        chat(s, 'sys', `${U.ga(p.name)} 쓰러졌다.`);
+        if (s.encounter) s.encounter.players = s.encounter.players.filter((x) => x !== i);
+      }
+    });
+    if (s.encounter && !s.encounter.players.length) s.encounter = null;
+    const alive = s.players.filter((p, i) => present(s, i) && !p.npc && !p.down);
+    if (!alive.length) respawn(s);
+    s.savedAt = Date.now();
+  }
+
+  // 모두 쓰러지면 그 층의 마지막 안전한 방에서 다시 (진행 보존, 정신력 5)
+  function respawn(s) {
+    const f = floorOf(s);
+    const room = s.world.lastSafe && f.rooms[s.world.lastSafe] ? s.world.lastSafe : (s.mode === 'solo' ? f.start.solo : f.start.coop[0]);
+    s.encounter = null; s.world.sound = 0; s.picks = {}; s.panel = {};
+    log(s, 'all', ['…', '눈을 뜬다. 익숙한 불빛. 아까 지나온 방이다.'], 'event');
+    s.players.forEach((p, i) => {
+      if (!p.active || p.npc) { if (p.active) p.room = room; return; }
+      p.down = false; p.hp = Math.max(p.hp, 5); p.san = 5;
+      if (p.waiting) return;
+      p.room = null; enterRoom(s, i, room);
+    });
+  }
+
+  // ───────── 바깥에서 부르는 단일 입구 ─────────
+  // 반환: { changed: bool, resolved: bool }
+  function act(s, pid, a) {
+    const p = s.players[pid];
+    if (s.ended && a.type !== 'chat' && a.type !== 'mark' && a.type !== 'pin') return { changed: false };
+    switch (a.type) {
+      case 'pick': {
+        if (!present(s, pid) || p.npc) return { changed: false };
+        s.picks[pid] = a.key;
+        const need = requiredPids(s);
+        if (s.mode === 'solo' || need.every((i) => s.picks[i] != null)) { runTurn(s); return { changed: true, resolved: true }; }
+        if (s.pickDeadline == null) s.pickDeadline = Date.now() + (a.waitMs || 15000);
+        return { changed: true, resolved: false };
+      }
+      case 'timeout': {
+        for (const i of requiredPids(s)) if (s.picks[i] == null) s.picks[i] = 'wait';
+        runTurn(s); return { changed: true, resolved: true };
+      }
+      case 'closePanel': delete s.panel[pid]; return { changed: true };
+      case 'use': return { changed: useItem(s, pid, a.item) };
+      case 'give': return { changed: giveItem(s, pid, a.item, a.n, a.to) };
+      case 'mark': if (s.notes[a.note]) { s.notes[a.note].mark = a.mark; return { changed: true }; } return { changed: false };
+      case 'pin': { const t = String(a.text || '').trim().slice(0, 40); if (t) s.world.pins[a.room] = t; else delete s.world.pins[a.room]; return { changed: true }; }
+      case 'chat': { const t = String(a.text || '').trim(); if (!t) return { changed: false }; chat(s, pid, t); s.silentTurns = 0; if (s.mode === 'solo') npcReply(s, t); return { changed: true }; }
+      default: return { changed: false };
+    }
+  }
+
+  function runTurn(s) {
+    const picks = s.picks; s.picks = {}; s.pickDeadline = null;
+    for (const pid of [0, 1]) if (picks[pid] != null) resolvePick(s, pid, picks[pid]);
+    if (s.encounter) resolveEncounter(s, picks);
+    tick(s);
+  }
+
+  function useItem(s, pid, id) {
+    const p = s.players[pid], def = BR.ITEMS[id];
+    if (!def || count(p, id) < 1 || p.down) return false;
+    const out = [];
+    if (def.combine) {
+      if (count(p, id) < def.combine.n) return false;
+      take(s, pid, id, def.combine.n); give(s, pid, def.combine.into, 1);
+      log(s, pid, [def.useText], 'result'); setFlash(s, pid, 'joy');
+      return true;
+    }
+    if (!def.use) return false;
+    if (def.needs && count(p, def.needs) < 1) { log(s, pid, [`${BR.ITEMS[def.needs].name}${U.ga(BR.ITEMS[def.needs].name).slice(-1)} 없다.`], 'result'); return true; }
+    if (!def.keep) take(s, pid, id, 1);
+    apply(s, pid, def.use, out);
+    if (id === 'flashlight' && floorOf(s).blackout && isDark(s)) addSound(s, pid, 1);
+    log(s, pid, [def.useText, ...out], 'result');
+    return true;
+  }
+
+  function giveItem(s, pid, id, n, to) {
+    const p = s.players[pid], q = s.players[to];
+    n = Math.max(1, Math.min(n || 1, count(p, id)));
+    if (!q || to === pid || !present(s, to) || p.room !== q.room || count(p, id) < 1) return false;
+    if (!q.items.find((x) => x.id === id) && q.items.length >= MAX_SLOTS) { log(s, pid, [`${q.name}의 가방이 꽉 찼다.`], 'result'); return true; }
+    take(s, pid, id, n); give(s, to, id, n);
+    const nm = BR.ITEMS[id].name + (n > 1 ? ` ${n}개` : '');
+    chat(s, 'sys', `${U.ga(p.name)} ${U.reul(nm)} ${q.name}에게 건넸다`);
+    return true;
+  }
+
+  const NPC_LINES = ['…들려. 계속 말해 줘.', '하나, 둘, 셋… 괜찮아. 세고 있어.', '쪽지 끝까지 읽었어? 도리는 늘 끝까지 읽잖아.', '여기도 똑같아. 불빛이 윙윙거려.', '천천히 가. 서두르면 소리가 나.'];
+  function npcReply(s, text) {
+    const m = s.players[1];
+    if (!m.active && !s.world.flags.radio_on) return;
+    if (s.encounter && floorOf(s).encounters[s.encounter.key].entity === 'skinstealer') return; // 흉내 중엔 대답이 없다
+    const i = (text.length + s.turn) % NPC_LINES.length;
+    chat(s, 1, NPC_LINES[i], true);
+  }
+
+  // ───────── 화면이 읽는 값 ─────────
+  function goalText(s, pid) {
+    const f = floorOf(s); if (!f || !f.goals) return '';
+    for (const g of f.goals) {
+      if (test(s, pid, g.done)) continue;
+      return g.text.replace(/\{count:(\w+)\}/g, (m, id) => Math.min(count(s.players[pid], id), 99))
+        .replace('{notes}', Object.keys(f.notes).filter((id) => s.notes[id]).length);
+    }
+    return '';
+  }
+
+  function sceneFor(s, pid) {
+    const p = s.players[pid], f = floorOf(s);
+    if (!p.room) return { name: null };
+    const r = roomOf(s, p.room);
+    const dark = isDark(s) && f.blackout && !r.safe;
+    const inEnc = s.encounter && s.encounter.players.includes(pid);
+    let name, light = r.light || 'lit', flicker = !!r.flicker;
+    if (inEnc) {
+      const enc = f.encounters[s.encounter.key];
+      name = (p.san <= SAN_LOW && enc.sceneLow) || enc.scene;
+      return { name, danger: true, flicker: true };
+    }
+    let base = r.scene;
+    for (const si of r.sceneIf || []) if (test(s, pid, si.if)) { base = si.scene; break; }
+    if (dark) { light = r.emergency ? 'emergency' : 'dark'; flicker = false; if (p.san <= SAN_GLITCH && f.encounters.main && f.encounters.main.sceneLow) return { name: f.encounters.main.sceneLow, dark: true, halluc: true }; }
+    const torch = p.flags.torch && p.flags.torch >= s.turn && (light === 'dark' || light === 'emergency');
+    const pickName = (b, l) => [b + '_' + l, b + '_lit', b].find((n) => BR.SCENE_SET.has(n));
+    name = pickName(base, torch ? 'dim' : light) || pickName(base, light);
+    return { name, flicker, dark: light === 'dark', torch: !!torch, danger: s.world.sound >= 2 };
+  }
+
+  function exprFor(s, pid) {
+    const p = s.players[pid];
+    if (!p.room && !p.npc) return 'base';
+    const r = p.room ? roomOf(s, p.room) : null;
+    const ctx = { sound: s.world.sound, encounter: !!(s.encounter && s.encounter.players.includes(pid)), safe: !!(r && r.safe), flash: p.flashUntil >= s.turn ? p.flash : null };
+    for (const e of BR.EXPRESSIONS) if (e.when(p, ctx)) return e.id;
+    return 'base';
+  }
+
+  function statusChips(s, pid) {
+    const p = s.players[pid], chips = [];
+    if (p.npc && !p.active) chips.push('무전');
+    if (p.waiting) chips.push('기다림');
+    if (p.down) chips.push('쓰러짐');
+    if (p.flags.hanging) chips.push('매달림');
+    if (!p.down && p.hp <= 3) chips.push('다침');
+    if (!p.down && p.san <= SAN_LOW) chips.push('지침');
+    if (p.san <= SAN_GLITCH) chips.push('환청');
+    if (s.encounter && s.encounter.players.includes(pid)) chips.push('마주침');
+    if (p.flags.quietRun) chips.push('발소리 줄임');
+    const r = p.room && roomOf(s, p.room);
+    if (r && r.safe && !p.down) chips.push('안전한 방');
+    return chips;
+  }
+
+  // 저장 목록에 보일 요약
+  function summary(s) {
+    const f = floorOf(s);
+    return {
+      id: s.id, mode: s.mode, partnerKey: s.partnerKey, savedAt: s.savedAt,
+      floor: s.floor, floorTitle: f ? f.title : `층 ${s.floor}`, rooms: Object.keys(s.world.visited).length,
+      players: s.players.map((p) => ({ name: p.name, hp: p.hp, san: p.san, room: p.room && f && f.rooms[p.room] ? f.rooms[p.room].name : '', npc: p.npc })),
+      ended: s.ended,
+    };
+  }
+
+  BR.Engine = { newGame, act, choicesFor, sceneFor, exprFor, statusChips, goalText, summary, doorsOf, doorState, isDark, count, roomOf, floorOf, partnerHere, present, other, MAX_SLOTS, SAN_LOW, SAN_GLITCH, doorKey };
+})(window.BR);

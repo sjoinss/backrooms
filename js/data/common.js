@@ -1,0 +1,52 @@
+// 물건 · 표정 · 소리 단계 · 엔티티 공통 데이터
+(function (BR) {
+  'use strict';
+
+  // 4-3 소지품. use: 쓰기 효과 (effects 형식은 엔진과 같다)
+  BR.ITEMS = {
+    almond:     { name: '아몬드워터', desc: '병에 든 물. 달큰한 냄새가 난다. 정신력 +5.', use: [{ san: 5 }], useText: '아몬드워터를 마셨다. 숨이 고르게 돌아온다.' },
+    energybar:  { name: '에너지바', desc: '포장이 바스락거린다. 정신력 +2, 다음 달리기에 소리가 나지 않는다.', use: [{ san: 2 }, { pflag: 'quietRun' }], useText: '에너지바를 씹었다. 다리에 힘이 들어간다.' },
+    battery:    { name: '배터리', desc: '손전등에 넣을 수 있다.', use: [{ pflag: 'charged' }], needs: 'flashlight', useText: '손전등에 배터리를 갈아 끼웠다. 불빛이 하얘진다.' },
+    flashlight: { name: '손전등', desc: '어둠을 밝힌다. 엔티티의 눈을 비출 수 있다.', use: [{ torch: true }], keep: true, useText: '손전등을 켰다. 둥근 빛이 벽을 훑는다.' },
+    ladder_part:{ name: '사다리 부품', desc: '금속 다리, 가로대, 연결쇠. 네 개를 모으면 사다리가 된다.', combine: { n: 4, into: 'ladder' }, useText: '부품 네 개를 맞물렸다. 사다리가 섰다.' },
+    ladder:     { name: '사다리', desc: '접이식 금속 사다리. 천장에 닿을 만큼 길다.' },
+    key0:       { name: '나무 문 열쇠', desc: '천장 안에서 찾은 열쇠. 녹이 슬어 있다.' },
+    key1:       { name: '철문 열쇠', desc: '철문 자물쇠 하나에 맞는 열쇠. 네 개가 필요하다.' },
+    spray:      { name: '살충제', desc: '나방 떼에 쓴다.' },
+    mothjelly:  { name: '나방 젤리', desc: '정신력 +2, 달리기 1회 무소음.', use: [{ san: 2 }, { pflag: 'quietRun' }], useText: '젤리를 삼켰다. 끈적하다.' },
+  };
+
+  // 4-7 표정 11종. 우선순위는 배열 순서(위가 먼저). 층 특수 표정도 여기 하나로 관리한다.
+  // when(p, ctx): ctx = { sound, encounter(이 플레이어가 마주침 중), safe, flashTurn(1턴 표정) }
+  BR.EXPRESSIONS = [
+    { id: 'shock',  label: '감전',   lobby: false, special: 3, when: (p, c) => c.flash === 'shock' },
+    { id: 'heat',   label: '더위',   lobby: false, special: 6, when: (p, c) => c.flash === 'heat' },
+    { id: 'hurt',   label: '다침',   lobby: true,  when: (p) => p.hp <= 3 },
+    { id: 'scared', label: '겁먹음', lobby: true,  when: (p, c) => c.encounter },
+    { id: 'surprise', label: '놀람', lobby: false, when: (p, c) => c.flash === 'surprise' },
+    { id: 'blank',  label: '멍함',   lobby: false, when: (p) => p.san <= 2 },
+    { id: 'tired',  label: '지침',   lobby: false, when: (p) => p.san <= 4 },
+    { id: 'tense',  label: '긴장',   lobby: false, when: (p, c) => c.sound >= 2 },
+    { id: 'joy',    label: '기쁨',   lobby: false, when: (p, c) => c.flash === 'joy' },
+    { id: 'relief', label: '안심',   lobby: true,  when: (p, c) => c.safe },
+    { id: 'base',   label: '기본',   lobby: true,  required: true, when: () => true },
+  ];
+  // 로비 4칸 순서
+  BR.LOBBY_EXPR = ['base', 'scared', 'hurt', 'relief'];
+
+  BR.SOUND_LABELS = ['조용함', '들림', '주의', '마주침'];
+
+  // 엔티티: 마주침 장면 / 기본 대처. 층 데이터의 encounter가 이것을 가리킨다.
+  BR.ENTITIES = {
+    bacteria:    { name: '박테리아' },
+    skinstealer: { name: '스킨스틸러' },
+    smiler:      { name: '스마일러' },
+    hound:       { name: '하운드' },
+    moths:       { name: '나방 떼' },
+    desmos:      { name: '데스모스' },
+    partygoer:   { name: '파티고어' },
+    librarian:   { name: '사서' },
+  };
+
+  BR.floors = BR.floors || [];
+})(window.BR);

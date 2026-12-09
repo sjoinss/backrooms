@@ -1,0 +1,473 @@
+{
+ "version": 1,
+ "size": [
+  136,
+  56
+ ],
+ "scene": [
+  136,
+  56
+ ],
+ "seed": 1,
+ "tones": "local",
+ "source": {
+  "kind": "brief"
+ },
+ "palette": {
+  "colors": [
+   1907995,
+   3355441,
+   4868680,
+   6513505,
+   8224123,
+   2434853,
+   4145471,
+   6053468,
+   8027258,
+   10132634,
+   3947575,
+   6381916,
+   9079428,
+   11908527,
+   14803420,
+   1382940,
+   2698800,
+   4080710,
+   5593949,
+   7172980,
+   3809795,
+   5848348,
+   8018486,
+   10058328,
+   12163963,
+   3091494,
+   5065283,
+   7236194,
+   9473156,
+   11776168,
+   23077,
+   3246926,
+   6274938,
+   10154671,
+   12451792
+  ],
+  "ramps": {
+   "r1": [
+    1907995,
+    3355441,
+    4868680,
+    6513505,
+    8224123
+   ],
+   "r2": [
+    2434853,
+    4145471,
+    6053468,
+    8027258,
+    10132634
+   ],
+   "r3": [
+    3947575,
+    6381916,
+    9079428,
+    11908527,
+    14803420
+   ],
+   "r4": [
+    1382940,
+    2698800,
+    4080710,
+    5593949,
+    7172980
+   ],
+   "r5": [
+    3809795,
+    5848348,
+    8018486,
+    10058328,
+    12163963
+   ],
+   "r6": [
+    3091494,
+    5065283,
+    7236194,
+    9473156,
+    11776168
+   ],
+   "r7": [
+    23077,
+    3246926,
+    6274938,
+    10154671,
+    12451792
+   ]
+  }
+ },
+ "planes": [
+  {
+   "name": "play",
+   "depth": 0,
+   "value": [
+    33,
+    71
+   ]
+  },
+  {
+   "name": "mid",
+   "depth": 1,
+   "value": [
+    30,
+    81
+   ]
+  }
+ ],
+ "shapes": [
+  {
+   "id": "ceil",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "outline": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0.632,
+      0.286
+     ],
+     [
+      0.368,
+      0.286
+     ]
+    ]
+   },
+   "form": {
+    "kind": "plane",
+    "pitch": -70,
+    "horizon": 0.286
+   },
+   "material": {
+    "ramp": "r1",
+    "body": 2,
+    "pattern": {
+     "cell": 0.14,
+     "kind": "tiles"
+    },
+    "cast": "none"
+   },
+   "tone": 4868680
+  },
+  {
+   "id": "floor",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "outline": [
+     [
+      0.368,
+      0.714
+     ],
+     [
+      0.632,
+      0.714
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      0,
+      1
+     ]
+    ]
+   },
+   "form": {
+    "kind": "plane",
+    "pitch": 70,
+    "horizon": 0.714
+   },
+   "material": {
+    "ramp": "r2",
+    "body": 2,
+    "pattern": {
+     "cell": 0.1,
+     "kind": "cells"
+    },
+    "cast": "none"
+   },
+   "tone": 6053468
+  },
+  {
+   "id": "wallL",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "outline": [
+     [
+      0,
+      0
+     ],
+     [
+      0.368,
+      0.286
+     ],
+     [
+      0.368,
+      0.714
+     ],
+     [
+      0,
+      1
+     ]
+    ]
+   },
+   "form": {
+    "kind": "plane",
+    "yaw": 65
+   },
+   "material": {
+    "ramp": "r3",
+    "body": 2,
+    "pattern": {
+     "cell": 0.3,
+     "kind": "panels"
+    },
+    "cast": "none"
+   },
+   "tone": 9079428
+  },
+  {
+   "id": "wallR",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "outline": [
+     [
+      1,
+      0
+     ],
+     [
+      0.632,
+      0.286
+     ],
+     [
+      0.632,
+      0.714
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "form": {
+    "kind": "plane",
+    "yaw": -65
+   },
+   "material": {
+    "ramp": "r3",
+    "body": 2,
+    "pattern": {
+     "cell": 0.3,
+     "kind": "panels"
+    },
+    "cast": "none"
+   },
+   "tone": 9079428
+  },
+  {
+   "id": "back",
+   "plane": "mid",
+   "role": "mass",
+   "shape": {
+    "box": [
+     0.368,
+     0.286,
+     0.264,
+     0.428
+    ]
+   },
+   "form": {
+    "kind": "flat"
+   },
+   "material": {
+    "ramp": "r3",
+    "body": 2,
+    "pattern": {
+     "cell": 0.3,
+     "kind": "panels"
+    },
+    "cast": "none"
+   },
+   "tone": 9079428
+  },
+  {
+   "id": "backdoor",
+   "plane": "mid",
+   "role": "opening",
+   "shape": {
+    "box": [
+     0.47,
+     0.43,
+     0.06,
+     0.284
+    ]
+   },
+   "form": {
+    "kind": "flat"
+   },
+   "material": {
+    "ramp": "r4",
+    "body": 2,
+    "cast": "none"
+   },
+   "tone": 4080710
+  },
+  {
+   "id": "crate1",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "box": [
+     0.08,
+     0.7,
+     0.09,
+     0.16
+    ]
+   },
+   "form": {
+    "kind": "relief"
+   },
+   "material": {
+    "ramp": "r5",
+    "body": 2,
+    "pattern": {
+     "cell": 0.03,
+     "kind": "boards"
+    },
+    "cast": "form"
+   },
+   "tone": 8018486,
+   "group": "crate"
+  },
+  {
+   "id": "drawing",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "outline": [
+     [
+      0.06,
+      0.3
+     ],
+     [
+      0.16,
+      0.33
+     ],
+     [
+      0.16,
+      0.5
+     ],
+     [
+      0.06,
+      0.51
+     ]
+    ]
+   },
+   "form": {
+    "kind": "flat"
+   },
+   "material": {
+    "ramp": "r6",
+    "body": 2,
+    "pattern": {
+     "cell": 0.04,
+     "kind": "marks"
+    },
+    "cast": "form"
+   },
+   "tone": 7236194
+  },
+  {
+   "id": "exit",
+   "plane": "mid",
+   "role": "light",
+   "shape": {
+    "box": [
+     0.48,
+     0.3,
+     0.04,
+     0.035
+    ]
+   },
+   "form": {
+    "kind": "flat"
+   },
+   "material": {
+    "ramp": "r7",
+    "body": 2,
+    "emis": 100,
+    "cast": "none"
+   },
+   "tone": 6274938
+  }
+ ],
+ "light": {
+  "key": {
+   "azimuth": 90,
+   "elevation": 70,
+   "behind": false,
+   "color": 15267064,
+   "intensity": 0.08
+  },
+  "fill": {
+   "near": 0.06,
+   "far": 0.08
+  },
+  "haze": {
+   "color": 526346,
+   "from": 0.3,
+   "to": 0.55
+  },
+  "lamps": [],
+  "mirrors": []
+ },
+ "motion": [],
+ "regions": [
+  {
+   "name": "wallL",
+   "box": [
+    0,
+    0.1,
+    0.368,
+    0.8
+   ],
+   "shape": "wallL"
+  },
+  {
+   "name": "floor",
+   "box": [
+    0.1,
+    0.714,
+    0.8,
+    0.28600000000000003
+   ],
+   "shape": "floor"
+  },
+  {
+   "name": "back",
+   "box": [
+    0.368,
+    0.286,
+    0.264,
+    0.428
+   ],
+   "shape": "back"
+  }
+ ]
+}

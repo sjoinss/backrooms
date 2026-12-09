@@ -1,0 +1,347 @@
+{
+ "size": [
+  136,
+  56
+ ],
+ "scene": [
+  1,
+  1
+ ],
+ "planes": [
+  "mid"
+ ],
+ "backdrop": false,
+ "shapes": [
+  {
+   "id": "ceil",
+   "plane": "play",
+   "outline": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     0.632,
+     0.286
+    ],
+    [
+     0.368,
+     0.286
+    ]
+   ],
+   "tone": "#4A4A48",
+   "form": {
+    "kind": "plane",
+    "pitch": -70,
+    "horizon": 0.286
+   },
+   "pattern": {
+    "kind": "tiles",
+    "cell": 0.14
+   },
+   "role": "mass",
+   "cast": "none"
+  },
+  {
+   "id": "floor",
+   "plane": "play",
+   "outline": [
+    [
+     0.368,
+     0.714
+    ],
+    [
+     0.632,
+     0.714
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     0,
+     1
+    ]
+   ],
+   "tone": "#5C5E5C",
+   "form": {
+    "kind": "plane",
+    "pitch": 70,
+    "horizon": 0.714
+   },
+   "pattern": {
+    "kind": "cells",
+    "cell": 0.1
+   },
+   "role": "mass",
+   "cast": "none"
+  },
+  {
+   "id": "wallL",
+   "plane": "play",
+   "outline": [
+    [
+     0,
+     0
+    ],
+    [
+     0.368,
+     0.286
+    ],
+    [
+     0.368,
+     0.714
+    ],
+    [
+     0,
+     1
+    ]
+   ],
+   "tone": "#8A8A84",
+   "form": {
+    "kind": "plane",
+    "yaw": 65
+   },
+   "pattern": {
+    "kind": "panels",
+    "cell": 0.3
+   },
+   "role": "mass",
+   "cast": "none"
+  },
+  {
+   "id": "wallR",
+   "plane": "play",
+   "outline": [
+    [
+     1,
+     0
+    ],
+    [
+     0.632,
+     0.286
+    ],
+    [
+     0.632,
+     0.714
+    ],
+    [
+     1,
+     1
+    ]
+   ],
+   "tone": "#8A8A84",
+   "form": {
+    "kind": "plane",
+    "yaw": -65
+   },
+   "pattern": {
+    "kind": "panels",
+    "cell": 0.3
+   },
+   "role": "mass",
+   "cast": "none"
+  },
+  {
+   "id": "back",
+   "plane": "mid",
+   "box": [
+    0.368,
+    0.286,
+    0.264,
+    0.428
+   ],
+   "tone": "#8A8A84",
+   "form": "flat",
+   "pattern": {
+    "kind": "panels",
+    "cell": 0.3
+   },
+   "role": "mass",
+   "cast": "none"
+  },
+  {
+   "id": "pil1",
+   "plane": "play",
+   "box": [
+    0.3,
+    0.1,
+    0.05,
+    0.86
+   ],
+   "tone": "#9A9A94",
+   "form": {
+    "kind": "round",
+    "of": "cylinder"
+   },
+   "pattern": {
+    "kind": "cells",
+    "cell": 0.08
+   },
+   "role": "mass",
+   "group": "pillar"
+  },
+  {
+   "id": "pil2",
+   "plane": "play",
+   "box": [
+    0.65,
+    0.1,
+    0.05,
+    0.86
+   ],
+   "tone": "#9A9A94",
+   "form": {
+    "kind": "round",
+    "of": "cylinder"
+   },
+   "pattern": {
+    "kind": "cells",
+    "cell": 0.08
+   },
+   "role": "mass",
+   "group": "pillar"
+  },
+  {
+   "id": "carR",
+   "plane": "play",
+   "outline": [
+    [
+     0.02,
+     0.71
+    ],
+    [
+     0.0596,
+     0.61
+    ],
+    [
+     0.185,
+     0.58
+    ],
+    [
+     0.24,
+     0.6799999999999999
+    ],
+    [
+     0.24,
+     0.82
+    ],
+    [
+     0.02,
+     0.82
+    ]
+   ],
+   "tone": "#B23A2E",
+   "form": "relief",
+   "pattern": "none",
+   "role": "mass",
+   "group": "car"
+  },
+  {
+   "id": "carB",
+   "plane": "play",
+   "outline": [
+    [
+     0.76,
+     0.71
+    ],
+    [
+     0.7996,
+     0.61
+    ],
+    [
+     0.925,
+     0.58
+    ],
+    [
+     0.98,
+     0.6799999999999999
+    ],
+    [
+     0.98,
+     0.82
+    ],
+    [
+     0.76,
+     0.82
+    ]
+   ],
+   "tone": "#3A5FA8",
+   "form": "relief",
+   "pattern": "none",
+   "role": "mass",
+   "group": "car"
+  },
+  {
+   "id": "exit",
+   "plane": "mid",
+   "box": [
+    0.48,
+    0.3,
+    0.04,
+    0.035
+   ],
+   "tone": "#5FBF7A",
+   "form": "flat",
+   "role": "light",
+   "emis": 100
+  }
+ ],
+ "light": {
+  "key": {
+   "azimuth": 90,
+   "elevation": 70,
+   "behind": false,
+   "color": "#E8F4F8",
+   "intensity": 0.08
+  },
+  "fill": {
+   "near": 0.06,
+   "far": 0.08
+  },
+  "haze": {
+   "color": "#08080A",
+   "from": 0.3,
+   "to": 0.55
+  },
+  "lamps": [],
+  "mirrors": []
+ },
+ "motion": [],
+ "regions": [
+  {
+   "name": "wallL",
+   "box": [
+    0,
+    0.1,
+    0.368,
+    0.8
+   ],
+   "shape": "wallL"
+  },
+  {
+   "name": "floor",
+   "box": [
+    0.1,
+    0.714,
+    0.8,
+    0.28600000000000003
+   ],
+   "shape": "floor"
+  },
+  {
+   "name": "back",
+   "box": [
+    0.368,
+    0.286,
+    0.264,
+    0.428
+   ],
+   "shape": "back"
+  }
+ ]
+}

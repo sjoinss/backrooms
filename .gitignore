@@ -1,0 +1,8 @@
+# 공개 저장소에서 뺄 것
+백룸탐사-구현지침.md
+art-notes/
+.claude/
+skills-lock.json
+art/.t0
+art/scenes/engine/
+art/scenes/shots/
