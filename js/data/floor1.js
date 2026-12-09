@@ -29,9 +29,9 @@
       '기둥마다 긁힌 자국이 있다. 사람 키보다 한참 높은 데에.',
     ],
     notes: {
-      n1_1: { text: ['열쇠 하나는 차 안에 있어. 철문은 두 번 밀어야 열려.'], paper: '볼펜. 귀퉁이가 세모로 접혀 있다. 도리가 책 읽다 덮을 때 하는 버릇이랑 똑같다.', truth: true },
-      n1_2: { text: ['모모가 부르면 가.'], paper: '연필. 획 끝이 떨린다. 귀퉁이는 반듯하다.', truth: false },
-      n1_3: { text: ['불 꺼지면 가방에서 하나 없어져. 열쇠는 괜찮아.'], paper: '볼펜으로 급하게 썼다. 귀퉁이가 세모로 접혀 있다.', truth: true },
+      n1_1: { text: ['열쇠 하나 → 차 안. 철문은 두 번 밀어야 열림.'], paper: '볼펜. 귀퉁이가 세모로 접혀 있다. 도리가 책 읽다 덮을 때 하는 버릇이랑 똑같다.', truth: true },
+      n1_2: { text: ['모모가 부르면 그쪽으로 갈 것.'], paper: '연필. 획 끝이 떨린다. 귀퉁이는 반듯하다.', truth: false },
+      n1_3: { text: ['불 꺼지면 가방에서 하나씩 없어짐. 열쇠는 안 없어짐.'], paper: '볼펜으로 급하게 썼다. 귀퉁이가 세모로 접혀 있다.', truth: true },
     },
     encounters: {
       main: {
@@ -159,7 +159,7 @@
         sense: '쇠 냄새가 나는 쪽으로 간다',
         name: '철문 앞', pos: [3, 2], scene: 'f1_gate', light: 'lit',
         doors: [{ to: 'f1_garB' }, { to: 'f1_office' }, { to: 'f1_elev', state: 'locked', needs: { flag: 'gate_open' }, lockedText: '철문이 잠겨 있다. 자물쇠가 네 개나 달렸다.' }],
-        text: ['철문 위에 번호판이 걸려 있다.', '옆 벽에 매직으로 쓴 글씨. "번호판은 4-1. 두 번 읽지 마."'],
+        text: ['철문 위에 번호판이 걸려 있다.', '옆 벽에 매직으로 쓴 글씨. "번호판 4-1. 두 번 읽지 말 것."'],
         choices: [
           { id: 'plate', label: '번호판을 읽는다', if: { noFlag: 'read_plate' }, effects: [{ flag: 'read_plate' }], text: ['4-1. 4번 줄 1번 칸이라는 뜻 같다.'] },
           { id: 'plate2', label: '번호판을 한 번 더 읽는다', if: { flag: 'read_plate' }, effects: [{ sound: 1 }, { expr: 'surprise' }], text: ['4-1. 입 안에서 중얼거렸을 뿐인데.', '어디선가 똑같은 목소리로 "4-1" 하고 따라 했다.'] },
