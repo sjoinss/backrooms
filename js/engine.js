@@ -428,8 +428,23 @@
   }
 
   // ───────── 한 사람의 선택 처리 ─────────
+  // 카메라: 방마다 두 턴에 한 번 이쪽을 본다. 보는 동안 움직이거나 무언가 하면 발각된다
+  function camWatching(s, roomId) {
+    const r = roomOf(s, roomId); if (!r || !r.camera) return false;
+    return (s.turn + (r.camera.phase || 0)) % 2 === 0;
+  }
+  function camCheck(s, pid, pick) {
+    const p = s.players[pid];
+    if (!p.room || !camWatching(s, p.room) || pick === 'wait' || /^(c:camwait|panel:)/.test(pick) || s.world.flags.alarm) return; // 키패드 앞에 서서 누르는 건 움직임으로 치지 않는다
+    s.world.flags.alarm = true;
+    log(s, pid, ['삐—. 카메라 불이 붉게 깜박인다.', '어딘가에서 철컥, 문이 잠기는 소리.'], 'danger');
+    chat(s, 'sys', '카메라에 들켰다. 출구가 잠겼다.');
+    setFlash(s, pid, 'surprise');
+  }
+
   function resolvePick(s, pid, pick) {
     const p = s.players[pid];
+    camCheck(s, pid, pick);
     if (!pick || pick === 'wait' || p.down) { if (pick === 'wait' && !p.down) log(s, pid, ['기다린다.'], 'choice'); return; }
     if (pick.startsWith('enc:')) return; // 마주침은 따로
     const out = [];
@@ -500,9 +515,9 @@
       const v = String(value || '').replace(/\s/g, '');
       log(s, pid, [`입력: ${v || '(빈칸)'}`], 'choice');
       if (v === f.terminalCode) {
-        apply(s, pid, [{ flag: 'term_ok' }, { expr: 'joy' }], out);
-        log(s, pid, ['화면에 글자가 뜬다. "게이트 1".'], 'result');
-        chat(s, 'sys', '단말기 암호가 풀렸다.');
+        apply(s, pid, [{ flag: f.terminalFlag || 'term_ok' }, { expr: 'joy' }], out); // 층마다 다른 깃발 (층 2의 term_ok와 섞이지 않게)
+        log(s, pid, f.terminalText || ['화면에 글자가 뜬다. "게이트 1".'], 'result');
+        chat(s, 'sys', f.terminalSys || '단말기 암호가 풀렸다.');
       } else { addSound(s, pid, 1); log(s, pid, ['삑. 화면이 붉게 깜박인다.'], 'danger'); }
     }
   }
@@ -533,6 +548,10 @@
       if (dark && !r.safe && !torch) stat(s, i, 'san', -1);
       if (r.safe && s.turn % 3 === 0) stat(s, i, 'san', 1);
       if (s.mode !== 'solo' && partnerHere(s, i) && s.turn % 4 === 0) stat(s, i, 'san', 1);
+    });
+    s.players.forEach((p, i) => {
+      if (!present(s, i) || p.npc || !p.room || !roomOf(s, p.room).camera) return;
+      log(s, i, [camWatching(s, p.room) ? '천장 카메라의 빨간 불이 이쪽을 향한다.' : '카메라가 천천히 반대쪽으로 고개를 돌린다.'], camWatching(s, p.room) ? 'danger' : 'event');
     });
     // 긴 침묵 (둘이 할 때 채팅 없이 12턴)
     if (s.mode !== 'solo') { if (++s.silentTurns >= 12) { s.silentTurns = 0; s.players.forEach((p, i) => { if (present(s, i) && !p.down) stat(s, i, 'san', -1); }); log(s, 'all', ['한참 동안 아무도 말하지 않았다.'], 'event'); } }
@@ -766,5 +785,5 @@
     };
   }
 
-  BR.Engine = { goalTargets, stepToward, newGame, act, choicesFor, sceneFor, exprFor, statusChips, goalText, summary, doorsOf, doorState, isDark, count, roomOf, floorOf, partnerHere, present, other, MAX_SLOTS, SAN_LOW, SAN_GLITCH, doorKey };
+  BR.Engine = { camWatching, goalTargets, stepToward, newGame, act, choicesFor, sceneFor, exprFor, statusChips, goalText, summary, doorsOf, doorState, isDark, count, roomOf, floorOf, partnerHere, present, other, MAX_SLOTS, SAN_LOW, SAN_GLITCH, doorKey };
 })(window.BR);

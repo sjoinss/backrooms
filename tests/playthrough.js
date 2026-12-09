@@ -9,6 +9,7 @@ require('../js/data/floor0.js');
 require('../js/data/floor1.js');
 require('../js/data/floor2.js');
 require('../js/data/floor3.js');
+require('../js/data/floor4.js');
 require('../js/data/floors-later.js');
 require('../js/engine.js');
 const E = BR.Engine;
@@ -116,7 +117,23 @@ run(s, 0, ['c:l3a', 'go:f3_flood', 'c:rail', 'go:f3_turbine', 'c:l3b', 'go:f3_re
 s.players[0].hp = 10; s.players[0].san = 10;
 ok(s.world.flags.sec3_done, '구간 3 레버 3개 → 게이트 1 열림');
 run(s, 0, ['go:f3_entry', 'c:gate1']);
-ok(s.ended && s.ended.type === 'wip' && s.floor === 4, '층 4 (아직 비어 있음) → 끝 화면');
+ok(s.floor === 4 && s.players[0].room === 'f4_lobby', '층 4 도착');
+// 카메라: 보는 턴에 움직이면 발각
+const waitCam = (room) => { while (E.camWatching(s, room)) E.act(s, 0, { type: 'pick', key: 'c:camwait' }); };
+run(s, 0, ['c:note', 'go:f4_cubeA']);
+if (E.camWatching(s, 'f4_cubeA')) { E.act(s, 0, { type: 'pick', key: 'c:chairs' }); ok(s.world.flags.alarm, '카메라가 볼 때 움직이면 경보'); }
+else { E.act(s, 0, { type: 'pick', key: 'c:camwait' }); E.act(s, 0, { type: 'pick', key: 'c:chairs' }); ok(s.world.flags.alarm, '카메라가 볼 때 움직이면 경보'); }
+waitCam('f4_cubeA'); if (!s.world.flags.cnt_chair) { run(s, 0, ['c:chairs']); }
+waitCam('f4_cubeA'); run(s, 0, ['go:f4_lobby', 'go:f4_meet', 'c:clocks', 'c:note']);
+run(s, 0, ['go:f4_copy']); waitCam('f4_copy'); run(s, 0, ['c:note']); waitCam('f4_copy'); run(s, 0, ['go:f4_break', 'c:cups']);
+ok(['cnt_chair', 'cnt_clock', 'cnt_cup'].every((k) => s.world.flags[k]), '의자·시계·컵 셈');
+run(s, 0, ['go:f4_security', 'c:reset']);
+ok(!s.world.flags.alarm, '경비실 리셋 버튼으로 경보 끔');
+run(s, 0, ['go:f4_cubeB']); waitCam('f4_cubeB'); run(s, 0, ['c:keypad']);
+E.act(s, 0, { type: 'pick', key: 'panel:435' });
+ok(s.world.flags.keypad_ok, '키패드 435');
+waitCam('f4_cubeB'); run(s, 0, ['go:f4_stairs', 'c:down']);
+ok(s.ended && s.ended.type === 'wip' && s.floor === 5, '층 5 (아직 비어 있음) → 끝 화면');
 ok(Object.keys(s.notes).filter((k) => k.startsWith('n3')).length === 3, '층 3 쪽지 3장');
 console.log('  상태: 턴', s.turn, '체력', s.players[0].hp, '정신력', s.players[0].san, '소리', s.world.sound);
 

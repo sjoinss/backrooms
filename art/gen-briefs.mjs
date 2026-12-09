@@ -14,11 +14,12 @@ export const PAL = {
   lobby: { wall: '#B5A145', ceil: '#D8CC8E', floor: '#6E5E30', light: '#FFF6C2', door: '#3A3110', stain: '#4E4420', haze: '#8A7A40', key: '#FFF2C0' },
   red:   { wall: '#8E2F22', ceil: '#6E2A20', floor: '#5A1E16', light: '#FFD2B0', door: '#2A0E0A', stain: '#3A120E', haze: '#5A2018', key: '#FFC8A8' },
   garage:{ wall: '#8A8A84', ceil: '#4A4A48', floor: '#5C5E5C', light: '#E8F2F4', door: '#3E4446', stain: '#3E403E', haze: '#9AA4A8', key: '#E8F4F8' },
+  office: { wall: '#A8A08A', ceil: '#C8C4B4', floor: '#5E6064', light: '#F4F2E8', door: '#4A4E54', stain: '#46484C', haze: '#8A8678', key: '#F6F2E4' },
   station: { wall: '#4A5552', ceil: '#22302F', floor: '#1F2A2E', light: '#BFE0E6', door: '#101A1C', stain: '#141C1E', haze: '#2C3A3A', key: '#D6EEF2' },
   dark:  { wall: '#2E3448', ceil: '#14161E', floor: '#1A1C22', light: '#F2F0E6', door: '#4A505C', stain: '#101216', haze: '#202434', key: '#E8E8F0' },
 };
 
-const WALLPAT = { lobby: 'none', red: 'none', garage: { kind: 'panels', cell: 0.3 }, dark: { kind: 'courses', cell: 0.05 }, station: { kind: 'courses', cell: 0.045 } };
+const WALLPAT = { lobby: 'none', red: 'none', garage: { kind: 'panels', cell: 0.3 }, dark: { kind: 'courses', cell: 0.05 }, station: { kind: 'courses', cell: 0.045 }, office: 'none' };
 
 // 원근 상자: 정면 벽 [x0,y0,x1,y1] (부록 A: 중심, 반폭 18/136, 반높이 12/56)
 const BX0 = 0.368, BX1 = 0.632, BY0 = 0.286, BY1 = 0.714;
@@ -229,6 +230,34 @@ add('f3_water_lit', s3('dim', [...S3.water(true), ...S3.box(0.12, 0.42, 'eb1')],
 for (const light of ['lit', 'dim']) add(`f3_flood_${light}`, s3(light, [...S3.water(false)]));
 add('f3_spider', corridor({ pal: 'station', light: 'dim', extra: [...P.pipes(st)] }));
 add('f3_hound', s3('dim', [...S3.box(0.82, 0.38, 'eb2')]));
+
+// 층 4 — 폐업 사무실
+const of = PAL.office;
+const S4 = {
+  cam: (x) => [
+    { id: 'cam', plane: 'play', box: [x, 0.06, 0.04, 0.05], tone: '#2A2C30', form: 'relief', role: 'mass', cast: 'none' },
+    { id: 'camL', plane: 'play', box: [x + 0.012, 0.09, 0.014, 0.02], tone: '#D9694F', form: 'flat', role: 'light', emis: 110 },
+  ],
+  cubes: () => [
+    { id: 'cubL', plane: 'play', outline: [[0.0, 0.5], [0.3, 0.56], [0.3, 0.8], [0.0, 0.9]], tone: '#7A8088', form: 'relief', pattern: { kind: 'weave', cell: 0.03 }, role: 'mass', group: 'cube' },
+    { id: 'cubR', plane: 'play', outline: [[1.0, 0.5], [0.7, 0.56], [0.7, 0.8], [1.0, 0.9]], tone: '#727880', form: 'relief', pattern: { kind: 'weave', cell: 0.03 }, role: 'mass', group: 'cube' },
+    { id: 'monL', plane: 'play', box: [0.12, 0.44, 0.08, 0.09], tone: '#1E2024', form: 'flat', role: 'mass', group: 'mon' },
+    { id: 'monR', plane: 'play', box: [0.8, 0.44, 0.08, 0.09], tone: '#1E2024', form: 'flat', role: 'mass', group: 'mon' },
+  ],
+  monitors: () => [0.4, 0.47, 0.54].flatMap((x, i) => [0.42, 0.52].map((y, j) => ({ id: `sm${i}${j}`, plane: 'mid', box: [x, y, 0.06, 0.07], tone: '#5A8A9A', form: 'flat', role: 'light', emis: 60, group: 'smon' }))),
+  desk: () => [{ id: 'desk', plane: 'play', box: [0.3, 0.66, 0.4, 0.1], tone: '#6A5A44', form: 'relief', pattern: { kind: 'boards', cell: 0.03 }, role: 'mass' },
+    { id: 'btn', plane: 'play', box: [0.48, 0.63, 0.04, 0.03], tone: '#C83A2E', form: 'relief', role: 'light', emis: 70 }],
+  stairs: () => [
+    { id: 'stairs', plane: 'mid', box: [BX0 + 0.02, BY0 + 0.06, BX1 - BX0 - 0.04, BY1 - BY0 - 0.06], tone: '#5A5C60', form: { kind: 'flat', ridged: { along: 'v', period: 0.04, profile: 'step' } }, pattern: { kind: 'courses', cell: 0.04 }, role: 'mass' },
+    { id: 'rail', plane: 'mid', outline: [[0.4, 0.4], [0.62, 0.62], [0.62, 0.64], [0.4, 0.42]], tone: '#8A8C90', form: 'flat', role: 'mass' },
+  ],
+};
+for (const light of ['lit', 'dim']) {
+  add(`f4_hall_${light}`, corridor({ pal: 'office', light, extra: [...S4.cam(0.78)] }));
+  add(`f4_office_${light}`, corridor({ pal: 'office', light, extra: [...S4.cubes(), ...S4.cam(0.8)] }));
+}
+add('f4_security_dim', corridor({ pal: 'office', light: 'dim', backDoor: false, extra: [...S4.monitors(), ...S4.desk()] }));
+add('f4_stairs_dim', corridor({ pal: 'office', light: 'dim', backDoor: false, extra: [...S4.stairs(), P.exitSign(of, 0.48)] }));
 
 // ── 쓰기 ──
 const filter = process.argv[2] ? new RegExp(process.argv[2]) : null;
