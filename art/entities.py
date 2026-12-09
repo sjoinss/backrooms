@@ -310,6 +310,28 @@ def desmos(img):
             edge = not (m.get(x - 1, y) and m.get(x + 1, y) and m.get(x, y - 1))
             if edge and (x + y) % 2 == 0: px[x, y] = (min(255, r + 70), min(255, g + 40), min(255, b + 10), 255)
 
+# ───────── 파티고어 (층 7) ─────────
+# 자료: backrooms-wiki "Partygoers =)" — 웃는 얼굴이 그려진 노란 사람형. 고깔모자와 풍선을 든 모습으로 새로 그림.
+def partygoer():
+    s = Sprite(); Y, Hat = 1, 2
+    cx = 76
+    s.ell((cx - 7, 8, cx + 7, 23), Y)                                   # 둥근 머리
+    s.poly([(cx - 4, 9), (cx, -2), (cx + 4, 9)], Hat)                   # 고깔모자
+    s.poly([(cx - 8, 24), (cx + 8, 24), (cx + 7, 40), (cx - 7, 40)], Y)  # 몸
+    s.line([(cx - 8, 26), (cx - 14, 34), (cx - 17, 30)], Y, 3)          # 손 흔드는 팔
+    s.line([(cx + 8, 26), (cx + 12, 36), (cx + 13, 42)], Y, 3)
+    s.line([(cx - 4, 40), (cx - 5, 54)], Y, 4); s.line([(cx + 4, 40), (cx + 5, 54)], Y, 4)
+    ramp = {Y: ['#8A7020', '#D8B830', '#F0D850', '#FFF090'], Hat: ['#6A2050', '#C04090', '#E060B0', '#F090D0']}
+    img = s.render(ramp, light=(-0.5, -1.0))
+    d = ImageDraw.Draw(img)
+    # 그려 넣은 듯한 얼굴: 점 두 개와 아주 넓은 웃음 =)
+    d.point([(cx - 3, 13), (cx + 3, 13)], fill=(20, 16, 8, 255))
+    d.line([(cx - 5, 17), (cx - 3, 19), (cx + 3, 19), (cx + 5, 17)], fill=(20, 16, 8, 255))
+    # 풍선 (끈은 올린 손에서)
+    d.line([(cx - 17, 30), (cx - 19, 18)], fill=(220, 220, 210, 255))
+    d.ellipse((cx - 24, 8, cx - 15, 19), fill=(216, 64, 64, 255)); d.point((cx - 21, 10), fill=(255, 180, 180, 255))
+    return img
+
 # ───────── 합성 ─────────
 def comp(base, layers, out, dark=None):
     img = Image.open(os.path.join(BASES, base + '.png')).convert('RGBA')
@@ -341,6 +363,7 @@ def main():
     res.append(comp('f5_skinstealer', [lambda im: shadow(im, 70, 54, 11, 2, 90), skinstealer()], 'f5_skinstealer', dark=0.85))
     res.append(comp('f5_hound', [lambda im: shadow(im, 68, 54, 28, 2, 120), hound()], 'f5_hound', dark=0.9))
     res.append(comp('f6_desmos', [desmos], 'f6_desmos'))
+    res.append(comp('f7_partygoer', [lambda im: shadow(im, 76, 54, 10, 2, 90), partygoer()], 'f7_partygoer'))
     # 미리보기 (×4)
     pv = Image.new('RGB', (W * 4 * 2 + 8, (H * 4 + 8) * ((len(res) + 1) // 2)), (0, 0, 0))
     for i, im in enumerate(res):

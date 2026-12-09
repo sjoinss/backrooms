@@ -156,6 +156,7 @@
       if (e.torch) s.players[pid].flags.torch = s.turn + 1;
       if (e.loseRandom) loseRandom(s, pid, out);
       if (e.join) joinMomo(s, pid);
+      if (e.warp) { log(s, pid, out.splice(0)); enterRoom(s, pid, e.warp, { announce: true }); } // 다른 방으로 옮겨진다
       if (e.encounter) startEncounter(s, e.encounter, s.players[pid].room);
       if (e.floor != null) { if (!changeFloor(s, pid, e.floor, out)) return false; }
     }

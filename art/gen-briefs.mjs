@@ -14,6 +14,7 @@ export const PAL = {
   lobby: { wall: '#B5A145', ceil: '#D8CC8E', floor: '#6E5E30', light: '#FFF6C2', door: '#3A3110', stain: '#4E4420', haze: '#8A7A40', key: '#FFF2C0' },
   red:   { wall: '#8E2F22', ceil: '#6E2A20', floor: '#5A1E16', light: '#FFD2B0', door: '#2A0E0A', stain: '#3A120E', haze: '#5A2018', key: '#FFC8A8' },
   garage:{ wall: '#8A8A84', ceil: '#4A4A48', floor: '#5C5E5C', light: '#E8F2F4', door: '#3E4446', stain: '#3E403E', haze: '#9AA4A8', key: '#E8F4F8' },
+  party: { wall: '#C8A878', ceil: '#E0D0B0', floor: '#6A4A6A', light: '#FFF0D0', door: '#5A3A5A', stain: '#4A304A', haze: '#B09080', key: '#FFF2DC' },
   boiler: { wall: '#4A3428', ceil: '#2A2018', floor: '#2E2620', light: '#F0B070', door: '#1E1610', stain: '#1A120C', haze: '#5A3A24', key: '#F4C088' },
   hotel: { wall: '#6A3A2E', ceil: '#3A2A22', floor: '#5A1E1A', light: '#F2D8A8', door: '#4A2E1E', stain: '#3A1410', haze: '#4A2A20', key: '#F6DEB0' },
   office: { wall: '#A8A08A', ceil: '#C8C4B4', floor: '#5E6064', light: '#F4F2E8', door: '#4A4E54', stain: '#46484C', haze: '#8A8678', key: '#F6F2E4' },
@@ -21,7 +22,7 @@ export const PAL = {
   dark:  { wall: '#2E3448', ceil: '#14161E', floor: '#1A1C22', light: '#F2F0E6', door: '#4A505C', stain: '#101216', haze: '#202434', key: '#E8E8F0' },
 };
 
-const WALLPAT = { lobby: 'none', red: 'none', garage: { kind: 'panels', cell: 0.3 }, dark: { kind: 'courses', cell: 0.05 }, station: { kind: 'courses', cell: 0.045 }, office: 'none', hotel: { kind: 'streaks', cell: 0.03 }, boiler: { kind: 'courses', cell: 0.05 } };
+const WALLPAT = { lobby: 'none', red: 'none', garage: { kind: 'panels', cell: 0.3 }, dark: { kind: 'courses', cell: 0.05 }, station: { kind: 'courses', cell: 0.045 }, office: 'none', hotel: { kind: 'streaks', cell: 0.03 }, boiler: { kind: 'courses', cell: 0.05 }, party: { kind: 'streaks', cell: 0.06 } };
 
 // 원근 상자: 정면 벽 [x0,y0,x1,y1] (부록 A: 중심, 반폭 18/136, 반높이 12/56)
 const BX0 = 0.368, BX1 = 0.632, BY0 = 0.286, BY1 = 0.714;
@@ -298,6 +299,30 @@ for (const light of ['dim', 'dark']) add(`f6_valve_${light}`, corridor({ pal: 'b
 add('f6_boiler_dim', corridor({ pal: 'boiler', light: 'dim', backDoor: false, extra: [...S6.boiler(), S6.sign(0.7)], lampsExtra: [{ x: 0.5, y: 0.6, radius: 0.35, color: '#F08030', plane: 'mid' }] }));
 add('f6_exit_dim', corridor({ pal: 'boiler', light: 'dim', backDoor: false, extra: [...S4.stairs(), S6.sign(0.48)] }));
 add('f6_desmos', corridor({ pal: 'boiler', light: 'dim', backDoor: false, extra: [...S6.boiler()], lampsExtra: [{ x: 0.5, y: 0.6, radius: 0.35, color: '#F08030', plane: 'mid' }] }));
+
+// 층 7 — 파티룸
+const pt = PAL.party;
+const BCOL = ['#D84040', '#E0C030', '#4070D0', '#40B060', '#D060B0', '#F08030'];
+const S7 = {
+  balloons: (n, seed, y0, y1, black) => Array.from({ length: n }, (_, i) => {
+    const r = ((seed * 9301 + i * 49297) % 233280) / 233280, r2 = ((seed * 7 + i * 131) % 97) / 97;
+    const x = 0.04 + r * 0.88, y = y0 + r2 * (y1 - y0), w = 0.035 + (i % 3) * 0.008;
+    return { id: 'bal' + i, plane: 'play', box: [x, y, w, w * 2.2], kind: 'ellipse', tone: black && i === 3 ? '#141418' : BCOL[i % BCOL.length], form: { kind: 'round', of: 'sphere' }, role: 'mass', gloss: 0.6, cast: 'none', group: 'balloon' };
+  }),
+  banner: () => [{ id: 'ban', plane: 'mid', box: [0.4, 0.31, 0.2, 0.06], tone: '#E8E0C8', form: 'flat', role: 'accent' },
+    { id: 'banS', plane: 'mid', box: [0.485, 0.325, 0.03, 0.03], tone: '#2A2018', form: 'flat', role: 'accent' }],
+  table: () => [{ id: 'tbl', plane: 'play', outline: [[0.25, 0.64], [0.75, 0.64], [0.82, 0.8], [0.18, 0.8]], tone: '#F0E8E0', form: 'relief', pattern: { kind: 'weave', cell: 0.03 }, role: 'mass' },
+    { id: 'cake', plane: 'play', box: [0.43, 0.54, 0.14, 0.1], tone: '#F0C0C8', form: { kind: 'round', of: 'cylinder' }, role: 'mass' },
+    { id: 'candle', plane: 'play', box: [0.49, 0.5, 0.02, 0.04], tone: '#FFE080', form: 'flat', role: 'light', emis: 110 }],
+  disco: () => [{ id: 'ball', plane: 'play', box: [0.46, 0.04, 0.08, 0.16], kind: 'ellipse', tone: '#C8C8D0', form: { kind: 'round', of: 'sphere' }, pattern: { kind: 'tiles', cell: 0.02 }, role: 'mass', gloss: 0.9 }],
+  slide: () => [{ id: 'slide', plane: 'play', outline: [[0.36, 0.5], [0.64, 0.5], [0.8, 0.95], [0.2, 0.95]], tone: '#E07030', form: { kind: 'plane', pitch: 50, horizon: 0.5 }, pattern: { kind: 'streaks', cell: 0.04 }, role: 'mass', gloss: 0.5 },
+    { id: 'hole', plane: 'play', outline: [[0.42, 0.78], [0.58, 0.78], [0.62, 0.9], [0.38, 0.9]], tone: '#0A0808', form: 'flat', role: 'opening' }],
+};
+add('f7_party_lit', corridor({ pal: 'party', light: 'lit', extra: [...S7.banner(), ...S7.balloons(8, 3, 0.02, 0.2)] }));
+add('f7_balloon_lit', corridor({ pal: 'party', light: 'lit', backDoor: false, extra: [...S7.balloons(16, 7, 0.55, 0.85, true), ...S7.balloons(6, 11, 0.02, 0.18)] }));
+for (const light of ['lit', 'dim']) add(`f7_hall_${light}`, corridor({ pal: 'party', light, extra: [P.doorL(pt), P.doorR(pt), ...S7.disco()] }));
+add('f7_slide_dim', corridor({ pal: 'party', light: 'dim', backDoor: false, extra: [...S7.slide()] }));
+add('f7_partygoer', corridor({ pal: 'party', light: 'dim', extra: [...S7.table(), ...S7.balloons(5, 5, 0.02, 0.15)] }));
 
 // ── 쓰기 ──
 const filter = process.argv[2] ? new RegExp(process.argv[2]) : null;

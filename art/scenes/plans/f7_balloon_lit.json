@@ -1,0 +1,1114 @@
+{
+ "version": 1,
+ "size": [
+  136,
+  56
+ ],
+ "scene": [
+  136,
+  56
+ ],
+ "seed": 1,
+ "tones": "local",
+ "source": {
+  "kind": "brief"
+ },
+ "palette": {
+  "colors": [
+   6905157,
+   10654840,
+   14733488,
+   16775128,
+   16775131,
+   3217457,
+   4993101,
+   6965866,
+   8808326,
+   10782371,
+   6309922,
+   9598540,
+   13150328,
+   16637359,
+   16774345,
+   7892308,
+   12168336,
+   16773328,
+   16775129,
+   16775132,
+   7602176,
+   10818847,
+   14172224,
+   16740972,
+   16753305,
+   7164928,
+   10848256,
+   14729264,
+   16775295,
+   16775307,
+   403828,
+   2247841,
+   4223184,
+   6854644,
+   9552127,
+   263174,
+   723726,
+   1315864,
+   1973794,
+   2631724,
+   7016022,
+   10238082,
+   13656240,
+   16617948,
+   16761855,
+   8267520,
+   11948800,
+   15761456,
+   16758385,
+   16768414,
+   21266,
+   557113,
+   4239456,
+   8118162,
+   11796421
+  ],
+  "ramps": {
+   "r1": [
+    6905157,
+    10654840,
+    14733488,
+    16775128,
+    16775131
+   ],
+   "r2": [
+    3217457,
+    4993101,
+    6965866,
+    8808326,
+    10782371
+   ],
+   "r3": [
+    6309922,
+    9598540,
+    13150328,
+    16637359,
+    16774345
+   ],
+   "r4": [
+    7892308,
+    12168336,
+    16773328,
+    16775129,
+    16775132
+   ],
+   "r5": [
+    7602176,
+    10818847,
+    14172224,
+    16740972,
+    16753305
+   ],
+   "r6": [
+    7164928,
+    10848256,
+    14729264,
+    16775295,
+    16775307
+   ],
+   "r7": [
+    403828,
+    2247841,
+    4223184,
+    6854644,
+    9552127
+   ],
+   "r8": [
+    263174,
+    723726,
+    1315864,
+    1973794,
+    2631724
+   ],
+   "r9": [
+    7016022,
+    10238082,
+    13656240,
+    16617948,
+    16761855
+   ],
+   "r10": [
+    8267520,
+    11948800,
+    15761456,
+    16758385,
+    16768414
+   ],
+   "r11": [
+    21266,
+    557113,
+    4239456,
+    8118162,
+    11796421
+   ]
+  }
+ },
+ "planes": [
+  {
+   "name": "play",
+   "depth": 0,
+   "value": [
+    11,
+    100
+   ]
+  },
+  {
+   "name": "mid",
+   "depth": 1,
+   "value": [
+    67,
+    83
+   ]
+  }
+ ],
+ "shapes": [
+  {
+   "id": "ceil",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "outline": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0.632,
+      0.286
+     ],
+     [
+      0.368,
+      0.286
+     ]
+    ]
+   },
+   "form": {
+    "kind": "plane",
+    "pitch": -70,
+    "horizon": 0.286
+   },
+   "material": {
+    "ramp": "r1",
+    "body": 2,
+    "pattern": {
+     "cell": 0.14,
+     "kind": "tiles"
+    },
+    "cast": "none"
+   },
+   "tone": 14733488
+  },
+  {
+   "id": "floor",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "outline": [
+     [
+      0.368,
+      0.714
+     ],
+     [
+      0.632,
+      0.714
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      0,
+      1
+     ]
+    ]
+   },
+   "form": {
+    "kind": "plane",
+    "pitch": 70,
+    "horizon": 0.714
+   },
+   "material": {
+    "ramp": "r2",
+    "body": 2,
+    "pattern": {
+     "cell": 0.1,
+     "kind": "cells"
+    },
+    "cast": "none"
+   },
+   "tone": 6965866
+  },
+  {
+   "id": "wallL",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "outline": [
+     [
+      0,
+      0
+     ],
+     [
+      0.368,
+      0.286
+     ],
+     [
+      0.368,
+      0.714
+     ],
+     [
+      0,
+      1
+     ]
+    ]
+   },
+   "form": {
+    "kind": "plane",
+    "yaw": 65
+   },
+   "material": {
+    "ramp": "r3",
+    "body": 2,
+    "pattern": {
+     "cell": 0.06,
+     "kind": "streaks"
+    },
+    "cast": "none"
+   },
+   "tone": 13150328
+  },
+  {
+   "id": "wallR",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "outline": [
+     [
+      1,
+      0
+     ],
+     [
+      0.632,
+      0.286
+     ],
+     [
+      0.632,
+      0.714
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "form": {
+    "kind": "plane",
+    "yaw": -65
+   },
+   "material": {
+    "ramp": "r3",
+    "body": 2,
+    "pattern": {
+     "cell": 0.06,
+     "kind": "streaks"
+    },
+    "cast": "none"
+   },
+   "tone": 13150328
+  },
+  {
+   "id": "back",
+   "plane": "mid",
+   "role": "mass",
+   "shape": {
+    "box": [
+     0.368,
+     0.286,
+     0.264,
+     0.428
+    ]
+   },
+   "form": {
+    "kind": "flat"
+   },
+   "material": {
+    "ramp": "r3",
+    "body": 2,
+    "pattern": {
+     "cell": 0.06,
+     "kind": "streaks"
+    },
+    "cast": "none"
+   },
+   "tone": 13150328
+  },
+  {
+   "id": "lamp0l",
+   "plane": "play",
+   "role": "light",
+   "shape": {
+    "box": [
+     0.34,
+     0.035,
+     0.12,
+     0.05
+    ]
+   },
+   "form": {
+    "kind": "flat"
+   },
+   "material": {
+    "ramp": "r4",
+    "body": 2,
+    "emis": 110,
+    "cast": "none"
+   },
+   "tone": 16773328
+  },
+  {
+   "id": "lamp0r",
+   "plane": "play",
+   "role": "light",
+   "shape": {
+    "box": [
+     0.54,
+     0.035,
+     0.12,
+     0.05
+    ]
+   },
+   "form": {
+    "kind": "flat"
+   },
+   "material": {
+    "ramp": "r4",
+    "body": 2,
+    "emis": 110,
+    "cast": "none"
+   },
+   "tone": 16773328
+  },
+  {
+   "id": "lamp1l",
+   "plane": "play",
+   "role": "light",
+   "shape": {
+    "box": [
+     0.3925,
+     0.13,
+     0.075,
+     0.035
+    ]
+   },
+   "form": {
+    "kind": "flat"
+   },
+   "material": {
+    "ramp": "r4",
+    "body": 2,
+    "emis": 110,
+    "cast": "none"
+   },
+   "tone": 16773328
+  },
+  {
+   "id": "lamp1r",
+   "plane": "play",
+   "role": "light",
+   "shape": {
+    "box": [
+     0.5325000000000001,
+     0.13,
+     0.075,
+     0.035
+    ]
+   },
+   "form": {
+    "kind": "flat"
+   },
+   "material": {
+    "ramp": "r4",
+    "body": 2,
+    "emis": 110,
+    "cast": "none"
+   },
+   "tone": 16773328
+  },
+  {
+   "id": "lamp2l",
+   "plane": "play",
+   "role": "light",
+   "shape": {
+    "box": [
+     0.43749999999999994,
+     0.215,
+     0.045,
+     0.025
+    ]
+   },
+   "form": {
+    "kind": "flat"
+   },
+   "material": {
+    "ramp": "r4",
+    "body": 2,
+    "emis": 110,
+    "cast": "none"
+   },
+   "tone": 16773328
+  },
+  {
+   "id": "lamp2r",
+   "plane": "play",
+   "role": "light",
+   "shape": {
+    "box": [
+     0.5175000000000001,
+     0.215,
+     0.045,
+     0.025
+    ]
+   },
+   "form": {
+    "kind": "flat"
+   },
+   "material": {
+    "ramp": "r4",
+    "body": 2,
+    "emis": 110,
+    "cast": "none"
+   },
+   "tone": 16773328
+  },
+  {
+   "id": "bal0",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "box": [
+     0.2856025377229081,
+     0.7015463917525773,
+     0.035,
+     0.07700000000000001
+    ],
+    "kind": "ellipse"
+   },
+   "form": {
+    "kind": "round",
+    "of": "sphere"
+   },
+   "material": {
+    "ramp": "r5",
+    "body": 2,
+    "cast": "none"
+   },
+   "tone": 14172224,
+   "group": "balloon"
+  },
+  {
+   "id": "bal1",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "box": [
+     0.4715651577503429,
+     0.8067010309278351,
+     0.043000000000000003,
+     0.09460000000000002
+    ],
+    "kind": "ellipse"
+   },
+   "form": {
+    "kind": "round",
+    "of": "sphere"
+   },
+   "material": {
+    "ramp": "r6",
+    "body": 2,
+    "cast": "none"
+   },
+   "tone": 14729264,
+   "group": "balloon"
+  },
+  {
+   "id": "bal2",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "box": [
+     0.6575277777777778,
+     0.6118556701030928,
+     0.051000000000000004,
+     0.11220000000000002
+    ],
+    "kind": "ellipse"
+   },
+   "form": {
+    "kind": "round",
+    "of": "sphere"
+   },
+   "material": {
+    "ramp": "r7",
+    "body": 2,
+    "cast": "none"
+   },
+   "tone": 4223184,
+   "group": "balloon"
+  },
+  {
+   "id": "bal3",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "box": [
+     0.8434903978052126,
+     0.7170103092783505,
+     0.035,
+     0.07700000000000001
+    ],
+    "kind": "ellipse"
+   },
+   "form": {
+    "kind": "round",
+    "of": "sphere"
+   },
+   "material": {
+    "ramp": "r8",
+    "body": 2,
+    "cast": "none"
+   },
+   "tone": 1315864,
+   "group": "balloon"
+  },
+  {
+   "id": "bal4",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "box": [
+     0.14945301783264747,
+     0.8221649484536082,
+     0.043000000000000003,
+     0.09460000000000002
+    ],
+    "kind": "ellipse"
+   },
+   "form": {
+    "kind": "round",
+    "of": "sphere"
+   },
+   "material": {
+    "ramp": "r9",
+    "body": 2,
+    "cast": "none"
+   },
+   "tone": 13656240,
+   "group": "balloon"
+  },
+  {
+   "id": "bal5",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "box": [
+     0.33541563786008227,
+     0.627319587628866,
+     0.051000000000000004,
+     0.11220000000000002
+    ],
+    "kind": "ellipse"
+   },
+   "form": {
+    "kind": "round",
+    "of": "sphere"
+   },
+   "material": {
+    "ramp": "r10",
+    "body": 2,
+    "cast": "none"
+   },
+   "tone": 15761456,
+   "group": "balloon"
+  },
+  {
+   "id": "bal6",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "box": [
+     0.5213782578875171,
+     0.7324742268041237,
+     0.035,
+     0.07700000000000001
+    ],
+    "kind": "ellipse"
+   },
+   "form": {
+    "kind": "round",
+    "of": "sphere"
+   },
+   "material": {
+    "ramp": "r5",
+    "body": 2,
+    "cast": "none"
+   },
+   "tone": 14172224,
+   "group": "balloon"
+  },
+  {
+   "id": "bal7",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "box": [
+     0.707340877914952,
+     0.8376288659793814,
+     0.043000000000000003,
+     0.09460000000000002
+    ],
+    "kind": "ellipse"
+   },
+   "form": {
+    "kind": "round",
+    "of": "sphere"
+   },
+   "material": {
+    "ramp": "r6",
+    "body": 2,
+    "cast": "none"
+   },
+   "tone": 14729264,
+   "group": "balloon"
+  },
+  {
+   "id": "bal8",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "box": [
+     0.8933034979423868,
+     0.6427835051546392,
+     0.051000000000000004,
+     0.11220000000000002
+    ],
+    "kind": "ellipse"
+   },
+   "form": {
+    "kind": "round",
+    "of": "sphere"
+   },
+   "material": {
+    "ramp": "r7",
+    "body": 2,
+    "cast": "none"
+   },
+   "tone": 4223184,
+   "group": "balloon"
+  },
+  {
+   "id": "bal9",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "box": [
+     0.1992661179698217,
+     0.7479381443298969,
+     0.035,
+     0.07700000000000001
+    ],
+    "kind": "ellipse"
+   },
+   "form": {
+    "kind": "round",
+    "of": "sphere"
+   },
+   "material": {
+    "ramp": "r11",
+    "body": 2,
+    "cast": "none"
+   },
+   "tone": 4239456,
+   "group": "balloon"
+  },
+  {
+   "id": "bal10",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "box": [
+     0.3852287379972565,
+     0.5530927835051547,
+     0.043000000000000003,
+     0.09460000000000002
+    ],
+    "kind": "ellipse"
+   },
+   "form": {
+    "kind": "round",
+    "of": "sphere"
+   },
+   "material": {
+    "ramp": "r9",
+    "body": 2,
+    "cast": "none"
+   },
+   "tone": 13656240,
+   "group": "balloon"
+  },
+  {
+   "id": "bal11",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "box": [
+     0.5711913580246913,
+     0.6582474226804124,
+     0.051000000000000004,
+     0.11220000000000002
+    ],
+    "kind": "ellipse"
+   },
+   "form": {
+    "kind": "round",
+    "of": "sphere"
+   },
+   "material": {
+    "ramp": "r10",
+    "body": 2,
+    "cast": "none"
+   },
+   "tone": 15761456,
+   "group": "balloon"
+  },
+  {
+   "id": "bal12",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "box": [
+     0.7571539780521263,
+     0.76340206185567,
+     0.035,
+     0.07700000000000001
+    ],
+    "kind": "ellipse"
+   },
+   "form": {
+    "kind": "round",
+    "of": "sphere"
+   },
+   "material": {
+    "ramp": "r5",
+    "body": 2,
+    "cast": "none"
+   },
+   "tone": 14172224,
+   "group": "balloon"
+  },
+  {
+   "id": "bal13",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "box": [
+     0.06311659807956105,
+     0.5685567010309279,
+     0.043000000000000003,
+     0.09460000000000002
+    ],
+    "kind": "ellipse"
+   },
+   "form": {
+    "kind": "round",
+    "of": "sphere"
+   },
+   "material": {
+    "ramp": "r6",
+    "body": 2,
+    "cast": "none"
+   },
+   "tone": 14729264,
+   "group": "balloon"
+  },
+  {
+   "id": "bal14",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "box": [
+     0.2490792181069959,
+     0.6737113402061856,
+     0.051000000000000004,
+     0.11220000000000002
+    ],
+    "kind": "ellipse"
+   },
+   "form": {
+    "kind": "round",
+    "of": "sphere"
+   },
+   "material": {
+    "ramp": "r7",
+    "body": 2,
+    "cast": "none"
+   },
+   "tone": 4223184,
+   "group": "balloon"
+  },
+  {
+   "id": "bal15",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "box": [
+     0.4350418381344307,
+     0.7788659793814433,
+     0.035,
+     0.07700000000000001
+    ],
+    "kind": "ellipse"
+   },
+   "form": {
+    "kind": "round",
+    "of": "sphere"
+   },
+   "material": {
+    "ramp": "r11",
+    "body": 2,
+    "cast": "none"
+   },
+   "tone": 4239456,
+   "group": "balloon"
+  },
+  {
+   "id": "bal0",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "box": [
+     0.4259468449931413,
+     0.1470103092783505,
+     0.035,
+     0.07700000000000001
+    ],
+    "kind": "ellipse"
+   },
+   "form": {
+    "kind": "round",
+    "of": "sphere"
+   },
+   "material": {
+    "ramp": "r5",
+    "body": 2,
+    "cast": "none"
+   },
+   "tone": 14172224,
+   "group": "balloon"
+  },
+  {
+   "id": "bal1",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "box": [
+     0.6119094650205762,
+     0.043092783505154636,
+     0.043000000000000003,
+     0.09460000000000002
+    ],
+    "kind": "ellipse"
+   },
+   "form": {
+    "kind": "round",
+    "of": "sphere"
+   },
+   "material": {
+    "ramp": "r6",
+    "body": 2,
+    "cast": "none"
+   },
+   "tone": 14729264,
+   "group": "balloon"
+  },
+  {
+   "id": "bal2",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "box": [
+     0.797872085048011,
+     0.09917525773195877,
+     0.051000000000000004,
+     0.11220000000000002
+    ],
+    "kind": "ellipse"
+   },
+   "form": {
+    "kind": "round",
+    "of": "sphere"
+   },
+   "material": {
+    "ramp": "r7",
+    "body": 2,
+    "cast": "none"
+   },
+   "tone": 4223184,
+   "group": "balloon"
+  },
+  {
+   "id": "bal3",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "box": [
+     0.10383470507544582,
+     0.15525773195876288,
+     0.035,
+     0.07700000000000001
+    ],
+    "kind": "ellipse"
+   },
+   "form": {
+    "kind": "round",
+    "of": "sphere"
+   },
+   "material": {
+    "ramp": "r11",
+    "body": 2,
+    "cast": "none"
+   },
+   "tone": 4239456,
+   "group": "balloon"
+  },
+  {
+   "id": "bal4",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "box": [
+     0.28979732510288064,
+     0.051340206185567006,
+     0.043000000000000003,
+     0.09460000000000002
+    ],
+    "kind": "ellipse"
+   },
+   "form": {
+    "kind": "round",
+    "of": "sphere"
+   },
+   "material": {
+    "ramp": "r9",
+    "body": 2,
+    "cast": "none"
+   },
+   "tone": 13656240,
+   "group": "balloon"
+  },
+  {
+   "id": "bal5",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "box": [
+     0.4757599451303155,
+     0.10742268041237113,
+     0.051000000000000004,
+     0.11220000000000002
+    ],
+    "kind": "ellipse"
+   },
+   "form": {
+    "kind": "round",
+    "of": "sphere"
+   },
+   "material": {
+    "ramp": "r10",
+    "body": 2,
+    "cast": "none"
+   },
+   "tone": 15761456,
+   "group": "balloon"
+  }
+ ],
+ "light": {
+  "key": {
+   "azimuth": 90,
+   "elevation": 70,
+   "behind": false,
+   "color": 16773852,
+   "intensity": 0.5
+  },
+  "fill": {
+   "near": 0.4,
+   "far": 0.46
+  },
+  "haze": {
+   "color": 11571328,
+   "from": 0.3,
+   "to": 0.55
+  },
+  "lamps": [
+   {
+    "plane": "play",
+    "color": 16773328,
+    "radius": 0.5,
+    "x": 0.4,
+    "y": 0.085
+   },
+   {
+    "plane": "play",
+    "color": 16773328,
+    "radius": 0.5,
+    "x": 0.6,
+    "y": 0.085
+   }
+  ],
+  "mirrors": []
+ },
+ "motion": [],
+ "regions": [
+  {
+   "name": "wallL",
+   "box": [
+    0,
+    0.1,
+    0.368,
+    0.8
+   ],
+   "shape": "wallL"
+  },
+  {
+   "name": "floor",
+   "box": [
+    0.1,
+    0.714,
+    0.8,
+    0.28600000000000003
+   ],
+   "shape": "floor"
+  },
+  {
+   "name": "back",
+   "box": [
+    0.368,
+    0.286,
+    0.264,
+    0.428
+   ],
+   "shape": "back"
+  }
+ ]
+}
