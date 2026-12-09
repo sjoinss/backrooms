@@ -1,0 +1,517 @@
+{
+ "version": 1,
+ "size": [
+  136,
+  56
+ ],
+ "scene": [
+  136,
+  56
+ ],
+ "seed": 1,
+ "tones": "local",
+ "source": {
+  "kind": "brief"
+ },
+ "palette": {
+  "colors": [
+   985091,
+   1839884,
+   2760728,
+   3681830,
+   4602933,
+   1116935,
+   2037779,
+   3024416,
+   4011311,
+   5064000,
+   2101255,
+   3481879,
+   4863016,
+   6179133,
+   7560787,
+   6094848,
+   8788233,
+   11549224,
+   13853263,
+   16091766,
+   7038291,
+   10985611,
+   15261896,
+   16775394,
+   16775395,
+   2563087,
+   4207140,
+   5917242,
+   7627860,
+   9338736,
+   2168847,
+   3615778,
+   5128758,
+   6641998,
+   8221287
+  ],
+  "ramps": {
+   "r1": [
+    985091,
+    1839884,
+    2760728,
+    3681830,
+    4602933
+   ],
+   "r2": [
+    1116935,
+    2037779,
+    3024416,
+    4011311,
+    5064000
+   ],
+   "r3": [
+    2101255,
+    3481879,
+    4863016,
+    6179133,
+    7560787
+   ],
+   "r4": [
+    6094848,
+    8788233,
+    11549224,
+    13853263,
+    16091766
+   ],
+   "r5": [
+    7038291,
+    10985611,
+    15261896,
+    16775394,
+    16775395
+   ],
+   "r6": [
+    2563087,
+    4207140,
+    5917242,
+    7627860,
+    9338736
+   ],
+   "r7": [
+    2168847,
+    3615778,
+    5128758,
+    6641998,
+    8221287
+   ]
+  }
+ },
+ "planes": [
+  {
+   "name": "play",
+   "depth": 0,
+   "value": [
+    17,
+    50
+   ]
+  },
+  {
+   "name": "mid",
+   "depth": 1,
+   "value": [
+    27,
+    99
+   ]
+  }
+ ],
+ "shapes": [
+  {
+   "id": "ceil",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "outline": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      0.632,
+      0.286
+     ],
+     [
+      0.368,
+      0.286
+     ]
+    ]
+   },
+   "form": {
+    "kind": "plane",
+    "pitch": -70,
+    "horizon": 0.286
+   },
+   "material": {
+    "ramp": "r1",
+    "body": 2,
+    "pattern": {
+     "cell": 0.14,
+     "kind": "tiles"
+    },
+    "cast": "none"
+   },
+   "tone": 2760728
+  },
+  {
+   "id": "floor",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "outline": [
+     [
+      0.368,
+      0.714
+     ],
+     [
+      0.632,
+      0.714
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      0,
+      1
+     ]
+    ]
+   },
+   "form": {
+    "kind": "plane",
+    "pitch": 70,
+    "horizon": 0.714
+   },
+   "material": {
+    "ramp": "r2",
+    "body": 2,
+    "pattern": {
+     "cell": 0.1,
+     "kind": "cells"
+    },
+    "cast": "none"
+   },
+   "tone": 3024416
+  },
+  {
+   "id": "wallL",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "outline": [
+     [
+      0,
+      0
+     ],
+     [
+      0.368,
+      0.286
+     ],
+     [
+      0.368,
+      0.714
+     ],
+     [
+      0,
+      1
+     ]
+    ]
+   },
+   "form": {
+    "kind": "plane",
+    "yaw": 65
+   },
+   "material": {
+    "ramp": "r3",
+    "body": 2,
+    "pattern": {
+     "cell": 0.05,
+     "kind": "courses"
+    },
+    "cast": "none"
+   },
+   "tone": 4863016
+  },
+  {
+   "id": "wallR",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "outline": [
+     [
+      1,
+      0
+     ],
+     [
+      0.632,
+      0.286
+     ],
+     [
+      0.632,
+      0.714
+     ],
+     [
+      1,
+      1
+     ]
+    ]
+   },
+   "form": {
+    "kind": "plane",
+    "yaw": -65
+   },
+   "material": {
+    "ramp": "r3",
+    "body": 2,
+    "pattern": {
+     "cell": 0.05,
+     "kind": "courses"
+    },
+    "cast": "none"
+   },
+   "tone": 4863016
+  },
+  {
+   "id": "back",
+   "plane": "mid",
+   "role": "mass",
+   "shape": {
+    "box": [
+     0.368,
+     0.286,
+     0.264,
+     0.428
+    ]
+   },
+   "form": {
+    "kind": "flat"
+   },
+   "material": {
+    "ramp": "r3",
+    "body": 2,
+    "pattern": {
+     "cell": 0.05,
+     "kind": "courses"
+    },
+    "cast": "none"
+   },
+   "tone": 4863016
+  },
+  {
+   "id": "vw",
+   "plane": "mid",
+   "role": "mass",
+   "shape": {
+    "box": [
+     0.45,
+     0.42,
+     0.1,
+     0.22
+    ]
+   },
+   "form": {
+    "kind": "round",
+    "of": "sphere"
+   },
+   "material": {
+    "ramp": "r4",
+    "body": 2,
+    "cast": "none"
+   },
+   "tone": 11549224
+  },
+  {
+   "id": "gauge",
+   "plane": "mid",
+   "role": "accent",
+   "shape": {
+    "box": [
+     0.57,
+     0.38,
+     0.05,
+     0.1
+    ]
+   },
+   "form": {
+    "kind": "round",
+    "of": "sphere"
+   },
+   "material": {
+    "ramp": "r5",
+    "body": 2,
+    "cast": "none"
+   },
+   "tone": 15261896
+  },
+  {
+   "id": "pipesa",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "outline": [
+     [
+      0,
+      0.05
+     ],
+     [
+      0.368,
+      0.306
+     ],
+     [
+      0.368,
+      0.346
+     ],
+     [
+      0,
+      0.16
+     ]
+    ]
+   },
+   "form": {
+    "kind": "round",
+    "of": "cylinderX"
+   },
+   "material": {
+    "ramp": "r6",
+    "body": 2,
+    "cast": "form"
+   },
+   "tone": 5917242,
+   "group": "pipe"
+  },
+  {
+   "id": "pipesb",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "outline": [
+     [
+      1,
+      0.1
+     ],
+     [
+      0.632,
+      0.32599999999999996
+     ],
+     [
+      0.632,
+      0.361
+     ],
+     [
+      1,
+      0.2
+     ]
+    ]
+   },
+   "form": {
+    "kind": "round",
+    "of": "cylinderX"
+   },
+   "material": {
+    "ramp": "r7",
+    "body": 2,
+    "cast": "form"
+   },
+   "tone": 5128758,
+   "group": "pipe"
+  },
+  {
+   "id": "pipesc",
+   "plane": "play",
+   "role": "mass",
+   "shape": {
+    "outline": [
+     [
+      0,
+      0.62
+     ],
+     [
+      0.368,
+      0.6
+     ],
+     [
+      0.368,
+      0.635
+     ],
+     [
+      0,
+      0.72
+     ]
+    ]
+   },
+   "form": {
+    "kind": "round",
+    "of": "cylinderX"
+   },
+   "material": {
+    "ramp": "r6",
+    "body": 2,
+    "cast": "form"
+   },
+   "tone": 5917242,
+   "group": "pipe"
+  }
+ ],
+ "light": {
+  "key": {
+   "azimuth": 90,
+   "elevation": 70,
+   "behind": false,
+   "color": 16040072,
+   "intensity": 0.08
+  },
+  "fill": {
+   "near": 0.06,
+   "far": 0.08
+  },
+  "haze": {
+   "color": 526346,
+   "from": 0.3,
+   "to": 0.55
+  },
+  "lamps": [],
+  "mirrors": []
+ },
+ "motion": [],
+ "regions": [
+  {
+   "name": "wallL",
+   "box": [
+    0,
+    0.1,
+    0.368,
+    0.8
+   ],
+   "shape": "wallL"
+  },
+  {
+   "name": "floor",
+   "box": [
+    0.1,
+    0.714,
+    0.8,
+    0.28600000000000003
+   ],
+   "shape": "floor"
+  },
+  {
+   "name": "back",
+   "box": [
+    0.368,
+    0.286,
+    0.264,
+    0.428
+   ],
+   "shape": "back"
+  }
+ ]
+}

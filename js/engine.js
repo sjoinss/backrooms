@@ -117,6 +117,8 @@
   function addSound(s, pid, n) {
     const p = s.players[pid];
     if (n > 0 && p.flags.quietRun) { delete p.flags.quietRun; return; }
+    if (n > 0 && p.flags.crouch) n -= 1; // 몸을 낮추고 움직이면 소리가 줄어든다
+    if (n <= 0) return;
     s.world.sound = U.clamp(s.world.sound + n, 0, 3);
     if (n > 0) { s.world.noise = pid; s._noisy = true; }
   }
@@ -560,6 +562,8 @@
       if (!present(s, i) || p.npc || !p.room || !roomOf(s, p.room).camera) return;
       log(s, i, [camWatching(s, p.room) ? '천장 카메라의 빨간 불이 이쪽을 향한다.' : '카메라가 천천히 반대쪽으로 고개를 돌린다.'], camWatching(s, p.room) ? 'danger' : 'event');
     });
+    // 온도계 신호 (층 6): 소리가 커지면 그것이 가까이 온다
+    if (f.heatSignal && s.world.sound >= 2 && !s.encounter) log(s, 'all', ['온도계 바늘이 빨간 칸으로 넘어간다. 공기가 일렁인다.'], 'danger');
     // 긴 침묵 (둘이 할 때 채팅 없이 12턴)
     if (s.mode !== 'solo') { if (++s.silentTurns >= 12) { s.silentTurns = 0; s.players.forEach((p, i) => { if (present(s, i) && !p.down) stat(s, i, 'san', -1); }); log(s, 'all', ['한참 동안 아무도 말하지 않았다.'], 'event'); } }
     // 마주침 시작
@@ -776,6 +780,7 @@
     if (p.san <= SAN_GLITCH) chips.push('환청');
     if (s.encounter && s.encounter.players.includes(pid)) chips.push('마주침');
     if (p.flags.quietRun) chips.push('발소리 줄임');
+    if (p.flags.crouch) chips.push('웅크림');
     const r = p.room && roomOf(s, p.room);
     if (r && r.safe && !p.down) chips.push('안전한 방');
     return chips;

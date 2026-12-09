@@ -11,6 +11,7 @@ require('../js/data/floor2.js');
 require('../js/data/floor3.js');
 require('../js/data/floor4.js');
 require('../js/data/floor5.js');
+require('../js/data/floor6.js');
 require('../js/data/floors-later.js');
 require('../js/engine.js');
 const E = BR.Engine;
@@ -149,7 +150,18 @@ run(s, 0, ['go:f5_hall', 'go:f5_r501', 'c:paper', 'go:f5_hall', 'go:f5_hall2', '
 ok(s.world.flags.ceiling_code, '종이 세 장 → 천장 숫자');
 run(s, 0, ['c:lock']); E.act(s, 0, { type: 'pick', key: 'panel:739' });
 run(s, 0, ['c:down']);
-ok(s.ended && s.ended.type === 'wip' && s.floor === 6, '층 6 (아직 비어 있음) → 끝 화면');
+ok(s.floor === 6 && s.players[0].room === 'f6_entry', '층 6 도착');
+s.players[0].hp = 10; s.players[0].san = 10;
+run(s, 0, ['go:f6_trap1']);
+ok(s.players[0].hp === 7 && s.players[0].flash === 'heat', '표시 없는 문 → 증기, 표정 더위');
+s.players[0].hp = 10;
+run(s, 0, ['go:f6_entry', 'c:note', 'go:f6_hall', 'a:crouch']);
+const snd = s.world.sound; run(s, 0, ['go:f6_valve1', 'c:v1']);
+ok(s.world.sound <= snd, '웅크리면 밸브 소리가 줄어든다');
+run(s, 0, ['go:f6_hall', 'go:f6_boiler', 'c:v2', 'go:f6_valve3', 'c:v3']);
+ok(s.world.flags.valves_done, '밸브 셋 → 출구 열림');
+run(s, 0, ['go:f6_boiler', 'go:f6_exit', 'c:up']);
+ok(s.ended && s.ended.type === 'wip' && s.floor === 7, '층 7 (아직 비어 있음) → 끝 화면');
 ok(Object.keys(s.notes).filter((k) => k.startsWith('n3')).length === 3, '층 3 쪽지 3장');
 console.log('  상태: 턴', s.turn, '체력', s.players[0].hp, '정신력', s.players[0].san, '소리', s.world.sound);
 

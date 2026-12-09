@@ -14,13 +14,14 @@ export const PAL = {
   lobby: { wall: '#B5A145', ceil: '#D8CC8E', floor: '#6E5E30', light: '#FFF6C2', door: '#3A3110', stain: '#4E4420', haze: '#8A7A40', key: '#FFF2C0' },
   red:   { wall: '#8E2F22', ceil: '#6E2A20', floor: '#5A1E16', light: '#FFD2B0', door: '#2A0E0A', stain: '#3A120E', haze: '#5A2018', key: '#FFC8A8' },
   garage:{ wall: '#8A8A84', ceil: '#4A4A48', floor: '#5C5E5C', light: '#E8F2F4', door: '#3E4446', stain: '#3E403E', haze: '#9AA4A8', key: '#E8F4F8' },
+  boiler: { wall: '#4A3428', ceil: '#2A2018', floor: '#2E2620', light: '#F0B070', door: '#1E1610', stain: '#1A120C', haze: '#5A3A24', key: '#F4C088' },
   hotel: { wall: '#6A3A2E', ceil: '#3A2A22', floor: '#5A1E1A', light: '#F2D8A8', door: '#4A2E1E', stain: '#3A1410', haze: '#4A2A20', key: '#F6DEB0' },
   office: { wall: '#A8A08A', ceil: '#C8C4B4', floor: '#5E6064', light: '#F4F2E8', door: '#4A4E54', stain: '#46484C', haze: '#8A8678', key: '#F6F2E4' },
   station: { wall: '#4A5552', ceil: '#22302F', floor: '#1F2A2E', light: '#BFE0E6', door: '#101A1C', stain: '#141C1E', haze: '#2C3A3A', key: '#D6EEF2' },
   dark:  { wall: '#2E3448', ceil: '#14161E', floor: '#1A1C22', light: '#F2F0E6', door: '#4A505C', stain: '#101216', haze: '#202434', key: '#E8E8F0' },
 };
 
-const WALLPAT = { lobby: 'none', red: 'none', garage: { kind: 'panels', cell: 0.3 }, dark: { kind: 'courses', cell: 0.05 }, station: { kind: 'courses', cell: 0.045 }, office: 'none', hotel: { kind: 'streaks', cell: 0.03 } };
+const WALLPAT = { lobby: 'none', red: 'none', garage: { kind: 'panels', cell: 0.3 }, dark: { kind: 'courses', cell: 0.05 }, station: { kind: 'courses', cell: 0.045 }, office: 'none', hotel: { kind: 'streaks', cell: 0.03 }, boiler: { kind: 'courses', cell: 0.05 } };
 
 // 원근 상자: 정면 벽 [x0,y0,x1,y1] (부록 A: 중심, 반폭 18/136, 반높이 12/56)
 const BX0 = 0.368, BX1 = 0.632, BY0 = 0.286, BY1 = 0.714;
@@ -280,6 +281,23 @@ add('f5_stair_dim', corridor({ pal: 'hotel', light: 'dim', backDoor: false, extr
 add('f5_moths', corridor({ pal: 'hotel', light: 'dim', backDoor: false, extra: [] }));
 add('f5_skinstealer', corridor({ pal: 'hotel', light: 'dim', backDoor: false, extra: [...S5.bed()] }));
 add('f5_hound', corridor({ pal: 'hotel', light: 'dim', extra: [...S5.doors()] }));
+
+// 층 6 — 보일러실
+const bo = PAL.boiler;
+const S6 = {
+  sign: (x) => P.exitSign(bo, x),
+  valve: () => [{ id: 'vw', plane: 'mid', box: [0.45, 0.42, 0.1, 0.22], tone: '#B03A28', form: { kind: 'round', of: 'sphere' }, role: 'mass' },
+    { id: 'gauge', plane: 'mid', box: [0.57, 0.38, 0.05, 0.1], tone: '#E8E0C8', form: { kind: 'round', of: 'sphere' }, role: 'accent' }],
+  boiler: () => [{ id: 'boil', plane: 'mid', box: [0.39, 0.3, 0.22, 0.414], tone: '#5A4A3A', form: { kind: 'round', of: 'cylinder' }, pattern: { kind: 'panels', cell: 0.06 }, role: 'mass' },
+    { id: 'fire', plane: 'mid', box: [0.46, 0.56, 0.08, 0.06], tone: '#F08030', form: 'flat', role: 'light', emis: 120 }],
+  steam: () => [{ id: 'st1', plane: 'play', outline: [[0.2, 0.2], [0.8, 0.2], [0.9, 0.8], [0.1, 0.8]], tone: '#E8E0D8', form: 'flat', role: 'mass', transl: 0.7, cast: 'none' }],
+};
+for (const light of ['lit', 'dim']) add(`f6_hall_${light}`, corridor({ pal: 'boiler', light, extra: [...P.pipes(bo), S6.sign(0.48)] }));
+add('f6_trap_lit', corridor({ pal: 'boiler', light: 'lit', backDoor: false, extra: [...P.pipes(bo), ...S6.steam()], lampsExtra: [{ x: 0.5, y: 0.5, radius: 0.7, color: '#F8E0C0', plane: 'play' }] }));
+for (const light of ['dim', 'dark']) add(`f6_valve_${light}`, corridor({ pal: 'boiler', light, backDoor: false, extra: [...S6.valve(), ...P.pipes(bo)] }));
+add('f6_boiler_dim', corridor({ pal: 'boiler', light: 'dim', backDoor: false, extra: [...S6.boiler(), S6.sign(0.7)], lampsExtra: [{ x: 0.5, y: 0.6, radius: 0.35, color: '#F08030', plane: 'mid' }] }));
+add('f6_exit_dim', corridor({ pal: 'boiler', light: 'dim', backDoor: false, extra: [...S4.stairs(), S6.sign(0.48)] }));
+add('f6_desmos', corridor({ pal: 'boiler', light: 'dim', backDoor: false, extra: [...S6.boiler()], lampsExtra: [{ x: 0.5, y: 0.6, radius: 0.35, color: '#F08030', plane: 'mid' }] }));
 
 // ── 쓰기 ──
 const filter = process.argv[2] ? new RegExp(process.argv[2]) : null;

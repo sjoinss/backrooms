@@ -289,6 +289,27 @@ def moths(img):
         x = rnd.randrange(W); y = rnd.randrange(H)
         p = img.getpixel((x, y)); img.putpixel((x, y), tuple(min(255, v + 30) for v in p[:3]) + (255,))
 
+# ───────── 데스모스 (층 6) ─────────
+# 공개 자료로 외형을 확인하지 못했다 → 새로 구성: 몸이 보이지 않고, 사람 모양으로 공기가 일렁이며 뒤의 장면이 비틀려 보인다.
+def desmos(img):
+    m = Sprite()
+    cx = 68
+    m.ell((cx - 5, 6, cx + 5, 17), 1)                       # 머리
+    m.poly([(cx - 10, 19), (cx + 10, 19), (cx + 8, 36), (cx - 8, 36)], 1)   # 몸통
+    m.line([(cx - 10, 20), (cx - 15, 32), (cx - 17, 44)], 1, 3)   # 길게 늘어진 팔
+    m.line([(cx + 10, 20), (cx + 15, 32), (cx + 17, 44)], 1, 3)
+    m.line([(cx - 4, 36), (cx - 6, 54)], 1, 4); m.line([(cx + 4, 36), (cx + 6, 54)], 1, 4)
+    src = img.copy(); px = img.load(); sp = src.load()
+    for y in range(H):
+        for x in range(W):
+            if not m.get(x, y): continue
+            dx = int(round(2 * math.sin(y * 0.9)))       # 열기 일렁임: 줄마다 옆으로 밀린다
+            sx = max(0, min(W - 1, x + dx))
+            r, g, b, a = sp[sx, max(0, y - 1)]
+            px[x, y] = (min(255, r + 38), min(255, g + 16), b, 255)
+            edge = not (m.get(x - 1, y) and m.get(x + 1, y) and m.get(x, y - 1))
+            if edge and (x + y) % 2 == 0: px[x, y] = (min(255, r + 70), min(255, g + 40), min(255, b + 10), 255)
+
 # ───────── 합성 ─────────
 def comp(base, layers, out, dark=None):
     img = Image.open(os.path.join(BASES, base + '.png')).convert('RGBA')
@@ -319,6 +340,7 @@ def main():
     res.append(comp('f5_moths', [moths], 'f5_moths', dark=0.9))
     res.append(comp('f5_skinstealer', [lambda im: shadow(im, 70, 54, 11, 2, 90), skinstealer()], 'f5_skinstealer', dark=0.85))
     res.append(comp('f5_hound', [lambda im: shadow(im, 68, 54, 28, 2, 120), hound()], 'f5_hound', dark=0.9))
+    res.append(comp('f6_desmos', [desmos], 'f6_desmos'))
     # 미리보기 (×4)
     pv = Image.new('RGB', (W * 4 * 2 + 8, (H * 4 + 8) * ((len(res) + 1) // 2)), (0, 0, 0))
     for i, im in enumerate(res):
