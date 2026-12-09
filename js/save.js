@@ -30,7 +30,7 @@
     profile(i) { return read(K.profile(i), { name: i === 0 ? '도리' : '모모', photos: {} }); },
     setProfile(i, p) { return write(K.profile(i), p); },
     settings() {
-      return Object.assign({ speed: 'normal', glitch: true, sound: false, waitSec: 15, stun: 'stun:stun.l.google.com:19302' }, read(K.settings, {}));
+      return Object.assign({ speed: 'normal', glitch: true, sound: false, waitSec: 15 }, read(K.settings, {}), { stun: 'stun:stun.l.google.com:19302' }); // 연결 주소는 설정에서 뺐다. 늘 기본값
     },
     setSettings(s) { return write(K.settings, s); },
     seen(key) { return !!read(K.seen, {})[key]; },

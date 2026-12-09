@@ -105,7 +105,7 @@
     },
     connect() {
       const card = el('section', { class: 'card connect', 'aria-labelledby': 'cn' }, el('h2', { id: 'cn', text: '연결' }));
-      if (!BR.Net.supported) { card.append(el('p', { class: 'notice err', text: '이 브라우저는 연결 기능(WebRTC)을 지원하지 않아요. 한 화면에서 번갈아 할 수 있어요.' })); return card; }
+      if (!BR.Net.supported) { card.append(el('p', { class: 'notice err', text: '이 브라우저에서는 둘이 연결할 수 없어요. 한 화면에서 번갈아 할 수는 있어요.' })); return card; }
       const reset = () => { if (this.link) { this.link.close(); this.link = null; } this.offer = this.answer = this.code = ''; this.partner = null; this.pending = null; this.accepted = false; this.guestOk = false; this.error = ''; };
       const pickTab = (k) => async () => {
         if (this.tab === k && (k === 'join' || this.code || this.offer)) return;
@@ -149,7 +149,6 @@
           el('div', { class: 'seg', style: { marginTop: '10px' } }, el('button', { class: 'btn primary', type: 'button', onclick: () => this.acceptGuest() }, '수락'), el('button', { class: 'btn', type: 'button', onclick: () => this.rejectGuest() }, '거절'))));
       }
       if (this.error) card.append(el('p', { class: 'notice err', role: 'alert', text: this.error }));
-      card.append(el('button', { class: 'linkbtn', type: 'button', onclick: () => { reset(); this.manual = !this.manual; this.render(); } }, this.manual ? '방 번호로 하기' : '번호로 안 되면: 직접 코드 교환'));
       if (this.merge && !this.merge.decided) {
         const m = this.merge;
         card.append(el('div', { class: 'notice', role: 'alert' },
@@ -398,8 +397,6 @@
       const glitch = el('input', { type: 'checkbox', id: 'set-glitch', checked: s.glitch }); glitch.addEventListener('change', () => set('glitch', glitch.checked));
       const sound = el('input', { type: 'checkbox', id: 'set-sound', checked: s.sound }); sound.addEventListener('change', () => set('sound', sound.checked));
       const wait = el('input', { class: 'input', type: 'number', id: 'set-wait', min: 5, max: 60, value: s.waitSec }); wait.addEventListener('change', () => set('waitSec', U.clamp(parseInt(wait.value, 10) || 15, 5, 60)));
-      const stun = el('input', { class: 'input', type: 'text', id: 'set-stun', value: s.stun, placeholder: '비우면 같은 네트워크에서만' }); stun.addEventListener('change', () => set('stun', stun.value.trim()));
-      const a = (href, t) => el('a', { href, target: '_blank', rel: 'noopener', style: { color: 'var(--accent)' } }, t);
       U.clear(this.root).append(el('div', { class: 'sub' }, back('← 처음으로', () => App().show('main')),
         el('div', { class: 'sub-main' }, el('h1', { id: 'settings-h', text: '설정' }),
           el('div', { class: 'set-grid' },
@@ -407,17 +404,10 @@
               el('div', { class: 'field' }, el('label', { for: 'set-speed', text: '글 속도' }), speed),
               el('label', { class: 'switch', for: 'set-glitch' }, glitch, '글 깨짐'),
               el('label', { class: 'switch', for: 'set-sound' }, sound, '소리'),
-              el('div', { class: 'field' }, el('label', { for: 'set-wait', text: '둘이 할 때 기다리는 시간(초)' }), wait),
-              el('div', { class: 'field' }, el('label', { for: 'set-stun', text: '연결 도우미(STUN)' }), stun)),
+              el('div', { class: 'field' }, el('label', { for: 'set-wait', text: '둘이 할 때 기다리는 시간(초)' }), wait)),
             el('section', { class: 'card profile', 'aria-labelledby': 'credit-h' },
               el('h2', { id: 'credit-h', text: '크레딧' }),
-              el('p', { class: 'muted' }, '층과 엔티티 설정은 Backrooms Wiki를 참고했어요(CC BY-SA 3.0). 문장은 옮기지 않았어요.'),
-              el('ul', { class: 'muted', style: { paddingLeft: '18px', listStyle: 'disc' } },
-                el('li', {}, a('https://backrooms-wiki.wikidot.com/level-0', 'Level 0')), el('li', {}, a('https://backrooms-wiki.wikidot.com/level-1', 'Level 1')),
-                el('li', {}, a('https://backrooms-wiki.wikidot.com/level-2', 'Level 2')), el('li', {}, a('https://backrooms-wiki.wikidot.com/entity-3', 'Entity 3'))),
-              el('p', { class: 'muted' }, '층 순서와 엔티티 이름은 Escape the Backrooms(Fancy Games)를 참고했어요. 그림과 소리는 모두 새로 만들었어요.'),
-              el('p', { class: 'muted' }, '장면 도트: pixelcore(MIT)로 제작'),
-              el('p', { class: 'muted' }, '둘이 연결: PeerJS(MIT). 방 번호를 이어 줄 때만 PeerJS 신호 서버를 쓰고, 사진·채팅은 두 사람 사이에서 암호화되어 오가요.'))))));
+              el('p', { class: 'muted' }, 'Escape the Backrooms를 참고해서 만들었어요.'))))));
     },
   };
 
