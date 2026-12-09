@@ -230,10 +230,25 @@
   }
   function openDoor(s, a, b) { s.world.doors[doorKey(a, b)] = 'open'; }
 
+  // ───────── 헤매는지 ─────────
+  // 새 방·새 단서·새 물건 없이 이미 가 본 방만 오가면 wander가 쌓인다. 쌓이면 힌트 버튼이 나온다.
+  const WANDER = 5;
+  function progressSig(s, pid) {
+    const p = s.players[pid];
+    return s.floor + ":" + Object.keys(s.world.flags).length + ":" + p.items.reduce((a, it) => a + (it.n || 1), 0) + ":" + Object.keys(s.notes).length;
+  }
+  function trackWander(s, pid, roomId) {
+    const p = s.players[pid], sig = progressSig(s, pid);
+    if (p.wanderSig !== sig || !s.world.visited[roomId]) { p.wander = 0; p.wanderSig = sig; return; }
+    p.wander = (p.wander || 0) + 1;
+  }
+  const isLost = (s, pid) => (s.players[pid].wander || 0) >= WANDER;
+
   // ───────── 방 들어가기 ─────────
   function enterRoom(s, pid, roomId, opts) {
     const p = s.players[pid], r = roomOf(s, roomId), out = [];
     const from = p.room;
+    trackWander(s, pid, roomId);
     p.room = roomId;
     p.visits[roomId] = (p.visits[roomId] || 0) + 1;
     s.world.visited[roomId] = true;
@@ -262,6 +277,7 @@
     s.floor = n;
     const f = floorOf(s);
     s.encounter = null; s.world.sound = 0; s.quietTurns = 0; s.picks = {}; s.panel = {}; s.floorTurn0 = s.turn + 1;
+    for (const q of s.players) { q.wander = 0; q.wanderSig = null; }
     if (!f || !Object.keys(f.rooms).length) { s.ended = { type: 'wip', floor: n }; return; }
     log(s, 'all', [f.title], 'floor');
     if (f.brief) log(s, 'all', f.brief, 'goal');
@@ -861,5 +877,5 @@
     };
   }
 
-  BR.Engine = { isHigh, camWatching, goalTargets, stepToward, newGame, act, choicesFor, sceneFor, exprFor, statusChips, goalText, summary, doorsOf, doorState, isDark, count, roomOf, floorOf, partnerHere, present, other, MAX_SLOTS, SAN_LOW, SAN_GLITCH, doorKey };
+  BR.Engine = { isLost, isHigh, camWatching, goalTargets, stepToward, newGame, act, choicesFor, sceneFor, exprFor, statusChips, goalText, summary, doorsOf, doorState, isDark, count, roomOf, floorOf, partnerHere, present, other, MAX_SLOTS, SAN_LOW, SAN_GLITCH, doorKey };
 })(window.BR);

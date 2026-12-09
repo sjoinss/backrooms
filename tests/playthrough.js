@@ -273,5 +273,16 @@ console.log('보안: 엉뚱한 행동은 무시');
   E.act(t, 5, { type: 'chat', text: 'x' });
   ok(JSON.stringify(t) === before, '없는 선택지·물건·방·플레이어 번호는 상태를 바꾸지 않는다');
 }
+console.log('힌트: 헤맬 때만');
+{
+  const w = E.newGame({ mode: 'solo', names: ['도리'] });
+  ok(!E.isLost(w, 0), '처음엔 힌트 없음');
+  const a = w.players[0].room, b = E.choicesFor(w, 0).moves.find((m) => !m.locked).room;
+  let lostAt = -1;
+  for (let i = 0; i < 14 && lostAt < 0; i++) { E.act(w, 0, { type: 'pick', key: 'go:' + (i % 2 ? a : b) }); if (E.isLost(w, 0)) lostAt = i; }
+  ok(lostAt >= 4, `같은 방만 오가면 ${lostAt + 1}번째 이동에 힌트가 나온다`);
+  w.world.flags.test_progress = true; E.act(w, 0, { type: 'pick', key: 'go:' + (w.players[0].room === a ? b : a) });
+  ok(!E.isLost(w, 0), '새로 알아낸 게 생기면 힌트가 다시 사라진다');
+}
 console.log(fails ? `실패 ${fails}` : '모두 통과');
 process.exit(fails ? 1 : 0);

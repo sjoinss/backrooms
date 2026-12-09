@@ -153,6 +153,9 @@
       if (ch.panel) { box.append(this.panelUI(s, pid, ch.panel)); return; }
       let list;
       const hot = ch.encounter;
+      // 힌트는 헤맬 때만: 새로 알아낸 것 없이 가 본 방만 여러 번 오가면 버튼이 나온다
+      const lost = !hot && ch.moves.length && E.isLost(s, pid) && E.goalTargets(s, pid).length;
+      if (!lost) this.hint = false;
       if (hot) list = ch.actions.slice();
       else if (this.menu === 'move' && ch.moves.length) {
         list = ch.moves.map((m) => ({ ...m, sub: this.hint && m.toward ? '목표 쪽' : m.locked ? '잠김' : '', toward: this.hint && m.toward }));
@@ -178,8 +181,7 @@
         if (i === 0) this.firstChoice = b;
       });
       if (!list.length) box.append(el('p', { class: 'waitline', text: '할 수 있는 것이 없다.' }));
-      // 힌트는 원할 때만: 누르면 이번 턴에만 목표 쪽 문과 지도의 목표 표시가 보인다
-      if (!hot && ch.moves.length && E.goalTargets(s, pid).length) {
+      if (lost) {
         box.append(el('button', { type: 'button', class: 'linkbtn hint', 'aria-pressed': String(!!this.hint), onclick: () => { this.hint = !this.hint; this.render(); } },
           this.hint ? '힌트 숨기기' : '어디로 가야 할지 모르겠다 (힌트)'));
       }

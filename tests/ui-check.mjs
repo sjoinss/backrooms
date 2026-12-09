@@ -73,6 +73,7 @@ const scen = {
     await ev(`BR.Notebook.switchTab('notes')`); await shot('nb-notes');
     await ev(`BR.Notebook.itemSel='almond'; BR.Notebook.switchTab('items')`); await shot('nb-items');
     await ev(`BR.Notebook.openPlayers()`); await shot('players');
+    await size(860, 700); await ev(`BR.Notebook.open('notes')`); await shot('nb-notes-860'); await ev(`BR.Notebook.openPlayers()`); await shot('players-860'); await ev(`BR.Notebook.close()`);
     await size(390, 844, true); await ev(`BR.Notebook.open('map')`); await shot('nb-map-390'); results.push(['nb', 390, await overflow()]);
     await ev(`BR.Notebook.close()`);
     await size(390, 844, true); await shot('play-solo-390');
