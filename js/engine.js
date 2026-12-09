@@ -511,6 +511,13 @@
         log(s, pid, ['딩. 엘리베이터 문이 열린다.'], 'result');
         chat(s, 'sys', '엘리베이터 문이 열렸다.');
       } else { addSound(s, pid, 1); log(s, pid, ['버저가 길게 운다. 문은 그대로다.'], 'danger'); }
+    } else if (typeof kind === 'string' && kind.startsWith('code:')) {
+      // 층에 여러 개 있는 비밀번호: floor.codes[이름] = { code, flag, text, sys }
+      const c = (f.codes || {})[kind.slice(5)];
+      const v = String(value || '').replace(/\s/g, '');
+      log(s, pid, [`입력: ${v || '(빈칸)'}`], 'choice');
+      if (c && v === c.code) { apply(s, pid, [{ flag: c.flag }, { expr: 'joy' }], out); log(s, pid, c.text || ['맞았다.'], 'result'); if (c.sys) chat(s, 'sys', c.sys); }
+      else { addSound(s, pid, 1); log(s, pid, (c && c.fail) || ['삑. 틀렸다.'], 'danger'); }
     } else if (kind === 'code') {
       const v = String(value || '').replace(/\s/g, '');
       log(s, pid, [`입력: ${v || '(빈칸)'}`], 'choice');
@@ -649,8 +656,8 @@
       case 'use': return { changed: useItem(s, pid, a.item) };
       case 'give': return { changed: giveItem(s, pid, a.item, a.n, a.to) };
       case 'mark': if (s.notes[a.note]) { s.notes[a.note].mark = a.mark; return { changed: true }; } return { changed: false };
-      case 'pin': { const t = String(a.text || '').replace(/[ -]/g, '').trim().slice(0, 40); if (t) s.world.pins[a.room] = t; else delete s.world.pins[a.room]; return { changed: true }; }
-      case 'chat': { const t = String(a.text || '').replace(/[ -]/g, ' ').trim().slice(0, 200); if (!t) return { changed: false }; chat(s, pid, t); s.silentTurns = 0; return { changed: true }; }
+      case 'pin': { const t = String(a.text || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 40); if (t) s.world.pins[a.room] = t; else delete s.world.pins[a.room]; return { changed: true }; }
+      case 'chat': { const t = String(a.text || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 200); if (!t) return { changed: false }; chat(s, pid, t); s.silentTurns = 0; return { changed: true }; }
       default: return { changed: false };
     }
   }

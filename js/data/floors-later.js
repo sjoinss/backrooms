@@ -10,7 +10,7 @@
 
     // 층 3은 floor3.js
   // 층 4는 floor4.js
-  BR.floors[5] = stub(5, '공포 호텔', 'moths', { plan: '1부 사진 나이순 버튼, 살충제→젤리 3개→열쇠 3개. 2부 빠진 방 번호, 천장 글자.' });
+  // 층 5는 floor5.js
   BR.floors[6] = stub(6, '보일러실', 'desmos', { plan: '온도계 신호, 앉아서 이동하면 소리 감소, 비상구 표시 없는 문은 위험. 층 특수 표정 "더위".' });
   BR.floors[7] = stub(7, '파티룸', 'partygoer', { plan: '숨어서 통과, 풍선 방, 미끄럼틀 방. 모든 문은 안전하지만 가는 곳이 다르다.' });
   BR.floors[8] = stub(8, '도서관', 'librarian', { title: '도서관', exitTo: null, ending: true,

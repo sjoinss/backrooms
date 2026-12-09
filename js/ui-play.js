@@ -196,10 +196,11 @@
           el('button', { class: 'btn primary', type: 'button', onclick: () => { const v = JSON.stringify(cc); reset(); this.pick('panel:' + v); } }, '확인'),
           el('button', { class: 'btn', type: 'button', onclick: () => { reset(); this.render(); } }, '다시'), cancel));
         this.firstChoice = row.firstChild;
-      } else if (kind === 'code') {
-        const inp = el('input', { class: 'input', type: 'text', id: 'code-in', maxlength: 3, autocomplete: 'off', lang: 'ko', style: { fontSize: '24px', letterSpacing: '.3em', maxWidth: '220px' } });
+      } else if (kind === 'code' || kind.startsWith('code:')) {
+        const f = E.floorOf(s), c = kind === 'code' ? { len: 3, label: '단말기 · 글자 세 칸' } : (f.codes || {})[kind.slice(5)] || {};
+        const inp = el('input', { class: 'input', type: 'text', id: 'code-in', maxlength: c.len || 3, inputmode: c.numeric ? 'numeric' : null, autocomplete: 'off', lang: 'ko', style: { fontSize: '24px', letterSpacing: '.3em', maxWidth: '220px' } });
         wrap.append(el('form', { class: 'panel-ui', onsubmit: (e) => { e.preventDefault(); this.pick('panel:' + inp.value); } },
-          el('div', { class: 'field' }, el('label', { for: 'code-in', text: '단말기 · 글자 세 칸' }), inp),
+          el('div', { class: 'field' }, el('label', { for: 'code-in', text: c.label || '번호' }), inp),
           el('div', { class: 'seg' }, el('button', { class: 'btn primary', type: 'submit' }, '입력'), cancel)));
         this.firstChoice = inp;
       }

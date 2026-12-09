@@ -14,12 +14,13 @@ export const PAL = {
   lobby: { wall: '#B5A145', ceil: '#D8CC8E', floor: '#6E5E30', light: '#FFF6C2', door: '#3A3110', stain: '#4E4420', haze: '#8A7A40', key: '#FFF2C0' },
   red:   { wall: '#8E2F22', ceil: '#6E2A20', floor: '#5A1E16', light: '#FFD2B0', door: '#2A0E0A', stain: '#3A120E', haze: '#5A2018', key: '#FFC8A8' },
   garage:{ wall: '#8A8A84', ceil: '#4A4A48', floor: '#5C5E5C', light: '#E8F2F4', door: '#3E4446', stain: '#3E403E', haze: '#9AA4A8', key: '#E8F4F8' },
+  hotel: { wall: '#6A3A2E', ceil: '#3A2A22', floor: '#5A1E1A', light: '#F2D8A8', door: '#4A2E1E', stain: '#3A1410', haze: '#4A2A20', key: '#F6DEB0' },
   office: { wall: '#A8A08A', ceil: '#C8C4B4', floor: '#5E6064', light: '#F4F2E8', door: '#4A4E54', stain: '#46484C', haze: '#8A8678', key: '#F6F2E4' },
   station: { wall: '#4A5552', ceil: '#22302F', floor: '#1F2A2E', light: '#BFE0E6', door: '#101A1C', stain: '#141C1E', haze: '#2C3A3A', key: '#D6EEF2' },
   dark:  { wall: '#2E3448', ceil: '#14161E', floor: '#1A1C22', light: '#F2F0E6', door: '#4A505C', stain: '#101216', haze: '#202434', key: '#E8E8F0' },
 };
 
-const WALLPAT = { lobby: 'none', red: 'none', garage: { kind: 'panels', cell: 0.3 }, dark: { kind: 'courses', cell: 0.05 }, station: { kind: 'courses', cell: 0.045 }, office: 'none' };
+const WALLPAT = { lobby: 'none', red: 'none', garage: { kind: 'panels', cell: 0.3 }, dark: { kind: 'courses', cell: 0.05 }, station: { kind: 'courses', cell: 0.045 }, office: 'none', hotel: { kind: 'streaks', cell: 0.03 } };
 
 // 원근 상자: 정면 벽 [x0,y0,x1,y1] (부록 A: 중심, 반폭 18/136, 반높이 12/56)
 const BX0 = 0.368, BX1 = 0.632, BY0 = 0.286, BY1 = 0.714;
@@ -258,6 +259,27 @@ for (const light of ['lit', 'dim']) {
 }
 add('f4_security_dim', corridor({ pal: 'office', light: 'dim', backDoor: false, extra: [...S4.monitors(), ...S4.desk()] }));
 add('f4_stairs_dim', corridor({ pal: 'office', light: 'dim', backDoor: false, extra: [...S4.stairs(), P.exitSign(of, 0.48)] }));
+
+// 층 5 — 공포 호텔
+const ht = PAL.hotel;
+const S5 = {
+  doors: () => [P.doorL(ht, 'dL'), P.doorR(ht, 'dR'),
+    { id: 'plL', plane: 'play', box: [0.2, 0.34, 0.04, 0.03], tone: '#C9A050', form: 'flat', role: 'accent' },
+    { id: 'plR', plane: 'play', box: [0.76, 0.34, 0.04, 0.03], tone: '#C9A050', form: 'flat', role: 'accent' }],
+  chandelier: () => [{ id: 'chan', plane: 'play', outline: [[0.44, 0.04], [0.56, 0.04], [0.6, 0.12], [0.4, 0.12]], tone: '#E8C070', form: 'flat', role: 'light', emis: 115 }],
+  desk: () => [{ id: 'fdesk', plane: 'play', box: [0.06, 0.6, 0.3, 0.16], tone: '#5A3A22', form: 'relief', pattern: { kind: 'boards', cell: 0.03 }, role: 'mass' },
+    { id: 'vend', plane: 'play', box: [0.76, 0.36, 0.12, 0.42], tone: '#3A4A5A', form: 'relief', pattern: { kind: 'panels', cell: 0.05 }, role: 'mass' },
+    { id: 'vendL', plane: 'play', box: [0.78, 0.4, 0.08, 0.12], tone: '#9AD0E0', form: 'flat', role: 'light', emis: 70 }],
+  bed: () => [{ id: 'bed', plane: 'play', outline: [[0.3, 0.62], [0.7, 0.62], [0.8, 0.82], [0.2, 0.82]], tone: '#C8C0B0', form: 'relief', pattern: { kind: 'weave', cell: 0.03 }, role: 'mass' },
+    { id: 'head', plane: 'mid', box: [0.4, 0.5, 0.2, 0.14], tone: '#5A3A22', form: 'flat', pattern: { kind: 'boards', cell: 0.03 }, role: 'mass' }],
+};
+add('f5_lobby_lit', corridor({ pal: 'hotel', light: 'lit', backDoor: false, extra: [...S5.chandelier(), ...S5.desk(), P.elevator(ht), P.elevGap(ht)] }));
+for (const light of ['lit', 'dim']) add(`f5_hall_${light}`, corridor({ pal: 'hotel', light, extra: [...S5.doors()] }));
+for (const light of ['dim', 'dark']) add(`f5_room_${light}`, corridor({ pal: 'hotel', light, backDoor: false, extra: [...S5.bed()] }));
+add('f5_stair_dim', corridor({ pal: 'hotel', light: 'dim', backDoor: false, extra: [...S4.stairs(), P.exitSign(ht, 0.48)] }));
+add('f5_moths', corridor({ pal: 'hotel', light: 'dim', backDoor: false, extra: [] }));
+add('f5_skinstealer', corridor({ pal: 'hotel', light: 'dim', backDoor: false, extra: [...S5.bed()] }));
+add('f5_hound', corridor({ pal: 'hotel', light: 'dim', extra: [...S5.doors()] }));
 
 // ── 쓰기 ──
 const filter = process.argv[2] ? new RegExp(process.argv[2]) : null;

@@ -269,6 +269,26 @@ def smiler_spider(img):
             if r + g + b > 30: out[x, y] = (r, g, b, 255)
     img.alpha_composite(face)
 
+# ───────── 나방 떼 (층 5) ─────────
+# 하얀 가루를 날리는 나방 수백 마리: 크기가 다른 날개 쌍(1~3px)을 구름 모양으로 흩뿌린다. 가까운 것은 크고 진하다.
+def moths(img):
+    import random
+    rnd = random.Random(55)
+    d = ImageDraw.Draw(img)
+    for _ in range(420):
+        # 화면 가운데를 향해 몰려드는 구름 (가우스 분포)
+        x = int(rnd.gauss(68, 26)); y = int(rnd.gauss(28, 11))
+        if not (0 <= x < W - 3 and 0 <= y < H - 2): continue
+        near = rnd.random()
+        c = (226, 218, 196, 255) if near > 0.6 else (176, 168, 150, 255) if near > 0.3 else (120, 112, 100, 255)
+        if near > 0.85:   # 가까운 나방: 날개 두 장 + 몸
+            d.point([(x, y), (x + 2, y)], fill=c); d.point([(x - 1, y - 1), (x + 3, y - 1)], fill=c); d.point((x + 1, y + 1), fill=(90, 80, 70, 255))
+        elif near > 0.4: d.point([(x, y), (x + 1, y)], fill=c)
+        else: d.point((x, y), fill=c)
+    for _ in range(160):   # 가루
+        x = rnd.randrange(W); y = rnd.randrange(H)
+        p = img.getpixel((x, y)); img.putpixel((x, y), tuple(min(255, v + 30) for v in p[:3]) + (255,))
+
 # ───────── 합성 ─────────
 def comp(base, layers, out, dark=None):
     img = Image.open(os.path.join(BASES, base + '.png')).convert('RGBA')
@@ -296,6 +316,9 @@ def main():
     res.append(comp('f2_smiler', [many], 'f2_smiler_many'))
     res.append(comp('f3_hound', [lambda im: shadow(im, 68, 54, 28, 2, 120), hound()], 'f3_hound', dark=0.9))
     res.append(comp('f3_spider', [smiler_spider], 'f3_spider', dark=0.8))
+    res.append(comp('f5_moths', [moths], 'f5_moths', dark=0.9))
+    res.append(comp('f5_skinstealer', [lambda im: shadow(im, 70, 54, 11, 2, 90), skinstealer()], 'f5_skinstealer', dark=0.85))
+    res.append(comp('f5_hound', [lambda im: shadow(im, 68, 54, 28, 2, 120), hound()], 'f5_hound', dark=0.9))
     # 미리보기 (×4)
     pv = Image.new('RGB', (W * 4 * 2 + 8, (H * 4 + 8) * ((len(res) + 1) // 2)), (0, 0, 0))
     for i, im in enumerate(res):

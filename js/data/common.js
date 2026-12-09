@@ -12,6 +12,7 @@
     ladder:     { icon: 'ladder', eff: '천장 구멍에 세운다', name: '사다리', desc: '접이식 금속 사다리. 천장에 닿을 만큼 길다.' },
     key0:       { icon: 'key', eff: '나무 문', name: '나무 문 열쇠', desc: '천장 안에서 찾은 열쇠. 녹이 슬어 있다.' },
     key1:       { icon: 'key', eff: '철문 · 4개 필요', name: '철문 열쇠', desc: '철문 자물쇠 하나에 맞는 열쇠. 네 개가 필요하다.' },
+    key5:       { icon: 'key', eff: '엘리베이터 · 3개 필요', name: '엘리베이터 열쇠', desc: '자판기에서 나온 작은 열쇠. 세 개가 필요하다.' },
     spray:      { icon: 'spray', eff: '나방 떼에 사용', name: '살충제', desc: '나방 떼에 쓴다.' },
     mothjelly:  { icon: 'jelly', eff: '정신력 +2 · 달리기 1회 무소음', name: '나방 젤리', desc: '정신력 +2, 달리기 1회 무소음.', use: [{ san: 2 }, { pflag: 'quietRun' }], useText: '젤리를 삼켰다. 끈적하다.' },
   };
