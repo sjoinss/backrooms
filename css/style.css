@@ -249,7 +249,8 @@ body.in-play{overflow:hidden}
 .qslot.empty{justify-content:center;border-style:dashed;background:none;color:var(--empty);font-size:14px}
 
 .nbtabs{flex:none;display:flex;height:44px;border-top:1px solid var(--line);background:var(--panel)}
-.nbtabs button{flex:1;background:none;border:0;font-size:16px;color:var(--sub);min-height:44px}
+.nbtabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:10px;background:none;border:0;font-size:16px;color:var(--sub);min-height:44px}
+.nbtabs button .s{font-size:13px;color:var(--dim,var(--sub));opacity:.75}
 .nbtabs button:hover{color:var(--text)}
 
 /* ═════════ 수첩 (지도·쪽지·소지품), 상태 ═════════ */

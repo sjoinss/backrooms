@@ -45,10 +45,9 @@
         this.mini = null;
         lower = [this.chatPeek, this.chatBox, this.chatDim];
       }
-      const tabs = el('nav', { class: 'nbtabs', 'aria-label': '수첩' },
-        el('button', { type: 'button', onclick: () => BR.Notebook.open('map') }, '지도'),
-        el('button', { type: 'button', onclick: () => BR.Notebook.open('notes') }, '쪽지'),
-        el('button', { type: 'button', onclick: () => BR.Notebook.open('items') }, '소지품'));
+      // 수첩 버튼 하나. 지도·쪽지·소지품은 열린 창 안의 탭으로 고른다 (마지막에 본 탭으로 열림)
+      const tabs = el('div', { class: 'nbtabs' },
+        el('button', { type: 'button', onclick: () => BR.Notebook.open() }, el('span', { text: '수첩' }), el('span', { class: 's', text: '지도 · 쪽지 · 소지품' })));
       const side = el('aside', { class: 'side' + (solo ? ' solo' : ''), 'aria-label': '장면 패널과 플레이어' }, this.sceneBox, this.strip, this.cards, ...lower, tabs);
       // 데스크톱: 왼쪽 장면·카드, 오른쪽 글·선택지
       this.root.append(this.top, el('div', { class: 'pbody' }, side, story));
