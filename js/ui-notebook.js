@@ -20,21 +20,24 @@
     isOpen() { return !!(this.view && !this.view.hidden); },
     ensure() {
       if (this.view) return;
-      this.view = el('section', { class: 'nb', hidden: true });
-      document.getElementById('app').append(this.view);
+      this.view = el('section', { class: 'nb', hidden: true, role: 'dialog', 'aria-modal': 'true' });
+      // PC에서는 가운데 작은 창으로 뜬다. 바깥 어두운 부분을 누르면 닫힌다.
+      this.dim = el('div', { class: 'nb-dim', hidden: true, onclick: () => this.close() });
+      document.getElementById('app').append(this.dim, this.view);
     },
     open(tab) {
       this.opener = document.activeElement; this.kind = 'nb'; this.tab = tab || this.tab; this.ensure();
-      this.view.hidden = false; this.render();
+      this.show(); this.render();
       const t = this.view.querySelector('[role=tab][aria-selected=true]'); if (t) t.focus();
     },
     openPlayers(pid) {
       this.opener = document.activeElement; this.kind = 'players'; this.ensure();
       if (pid != null) this.playerSel = pid;
-      this.view.hidden = false; this.render();
+      this.show(); this.render();
       const b = this.view.querySelector('.back'); if (b) b.focus();
     },
-    close() { if (!this.view) return; this.view.hidden = true; if (this.opener && document.contains(this.opener)) this.opener.focus(); },
+    show() { this.view.hidden = false; this.dim.hidden = false; const play = document.getElementById('play'); if (play) play.inert = true; },
+    close() { if (!this.view) return; this.view.hidden = true; this.dim.hidden = true; const play = document.getElementById('play'); if (play) play.inert = false; if (this.opener && document.contains(this.opener)) this.opener.focus(); },
 
     head(title, backText) {
       return [
@@ -48,7 +51,7 @@
       const s = S.state, pid = S.viewPid();
       const v = U.clear(this.view);
       v.className = 'nb' + (this.kind === 'players' ? ' players' : '');
-      if (this.kind === 'players') { v.setAttribute('aria-label', '플레이어 상태'); v.append(...this.head('플레이어 상태', '← 돌아가기 (Esc)'), this.players(s, pid)); return; }
+      if (this.kind === 'players') { v.setAttribute('aria-label', '플레이어 상태'); v.append(...this.head('플레이어 상태', '닫기 (Esc) ✕'), this.players(s, pid)); return; }
       v.setAttribute('aria-label', '수첩');
       const tabs = el('div', { class: 'nb-tabs', role: 'tablist', 'aria-label': '수첩 탭' });
       for (const [k, label] of TABS) {
@@ -62,7 +65,7 @@
       }
       const panel = el('div', { class: 'nb-panel', id: 'nb-panel', role: 'tabpanel', 'aria-labelledby': 'tab-' + this.tab });
       panel.append(...[].concat(this.tab === 'map' ? this.map(s, pid) : this.tab === 'notes' ? this.notes(s) : this.items(s, pid)));
-      v.append(...this.head('수첩', '← 돌아가기'), tabs, panel);
+      v.append(...this.head('수첩', '닫기 (Esc) ✕'), tabs, panel);
     },
     switchTab(k) { this.tab = k; this.render(); document.getElementById('tab-' + k).focus(); },
 

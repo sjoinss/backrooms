@@ -313,6 +313,7 @@
     flash(m) { this.msg = m; if (App().cur === 'play') this.render(); App().say(m); },
     leave() {
       const S = ses();
+      if (BR.Notebook.isOpen()) BR.Notebook.close();
       if (S) { S.persist(); S.end(); }
       App().session = null; this.built = false;
       App().show('main');

@@ -480,3 +480,28 @@ dialog.give::backdrop{background:rgba(0,0,0,.65)}
 noscript p{padding:24px}
 
 .choices .linkbtn.hint{align-self:flex-end;min-height:32px;font-size:13px}
+
+/* ═════════ PC: 수첩·플레이어 상세는 가운데 작은 창 ═════════ */
+.nb-dim{position:fixed;inset:0;z-index:19;background:rgba(0,0,0,.62)}
+@media (min-width:1024px){
+  .nb{inset:auto;top:50%;left:50%;transform:translate(-50%,-50%);width:min(900px,calc(100vw - 64px));height:min(600px,calc(100vh - 64px));padding:14px 20px 20px;border:1px solid var(--line-2);border-radius:16px;box-shadow:0 24px 80px rgba(0,0,0,.7)}
+  .nb>.back{position:absolute;top:10px;right:14px;height:36px;padding:0 10px;font-size:14px;z-index:1}
+  .nb-tabs{margin-top:0}
+  .nb-tabs [role=tab]{min-height:40px;padding:0 22px;font-size:15px}
+  .nb-panel{min-height:0}
+  .legend{width:200px;padding:16px;gap:12px;font-size:14px}
+  .map-title{height:44px;font-size:16px;padding:0 18px}
+  .notes,.items{padding:16px;gap:16px}
+  .note-list{width:280px}
+  .note-item{padding:12px 14px}
+  .note-item .t{font-size:15px}
+  .paper{padding:24px 26px}
+  .paper .tx{font-size:21px}
+  .igrid{grid-auto-rows:88px;gap:10px}
+  .idetail{width:300px;padding:20px;gap:14px}
+  .idetail h3{font-size:22px}
+  .nb.players{height:auto;max-height:calc(100vh - 64px);width:min(980px,calc(100vw - 64px))}
+  .nb.players .pl-wrap{padding-top:28px}
+  .nb.players .pl-wrap h1{font-size:24px}
+}
+@media (max-width:1023px){ .nb-dim{display:none} }
