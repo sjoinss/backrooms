@@ -428,6 +428,20 @@
       state = state || (App().session && App().session.state);
       const f = state && BR.floors[state.floor];
       const marks = state ? Object.values(state.notes).filter((n) => n.mark).length : 0;
+      const en = state && state.ended && state.ended.type === 'ending' ? state.ended : null;
+      if (en) {
+        const T = {
+          together: ['함께 나감', ['아케이드 끝에서 둘이 같이 문을 연다.', '바깥은 저녁이다. 어디선가 형광등이 아니라 매미가 운다.']],
+          free: ['나감', ['아케이드 끝 문을 연다.', '등 뒤에서 누군가 "잘 가"라고 말한다. 내 목소리다.']],
+          alone: ['혼자 나감', ['문이 닫힌다. 문 앞에 쪽지 한 장이 남는다.', '글씨가 우는 듯하다.']],
+          stay: ['남음', ['눈을 뜨자 노란 벽지와 젖은 카펫.', '벽의 쪽지 문구가 조금 바뀌어 있다.']],
+        }[en.kind] || ['끝', []];
+        U.clear(this.root).append(el('div', { class: 'end' },
+          el('h1', { id: 'end-h', text: T[0] }), ...T[1].map((l) => el('p', { text: l })),
+          el('p', { class: 'muted', text: `${state.turn}턴 · 쪽지 판단 ${en.right}/${en.total} 맞음` }),
+          el('div', { class: 'seg' }, el('button', { class: 'btn primary', type: 'button', onclick: () => { if (App().session) App().session.end(); App().session = null; App().show('main'); } }, '처음으로'))));
+        return;
+      }
       U.clear(this.root).append(el('div', { class: 'end' },
         el('h1', { id: 'end-h', text: '여기까지' }),
         el('p', { text: f ? `${f.title}은 아직 열리지 않았어요.` : '다음 층은 아직 열리지 않았어요.' }),

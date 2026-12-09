@@ -13,6 +13,7 @@ require('../js/data/floor4.js');
 require('../js/data/floor5.js');
 require('../js/data/floor6.js');
 require('../js/data/floor7.js');
+require('../js/data/floor8.js');
 require('../js/data/floors-later.js');
 require('../js/engine.js');
 const E = BR.Engine;
@@ -46,7 +47,7 @@ console.log('방향·선택지');
   ok(!E.choicesFor(t, 0).actions.some((a) => a.key === 'c:note'), '한 번 고른 선택지는 사라진다');
   const mv = E.choicesFor(t, 0).moves;
   ok(mv.every((m) => !/왼쪽|오른쪽/.test(m.label)) && mv.some((m) => /냄새|불빛/.test(m.label)), '처음 가는 문은 단서로: ' + mv.map((m) => m.label).join(' / '));
-  ok(mv.filter((m) => m.toward).length === 1, '목표 쪽 문 하나 표시');
+  ok(mv.filter((m) => m.toward).length === 1, '목표 쪽 문 하나 계산 (화면엔 힌트를 눌러야 보임)');
   t.players[0].san = 5; E.act(t, 0, { type: 'pick', key: 'c:rest' }); t.players[0].san = 5;
   ok(!E.choicesFor(t, 0).actions.some((a) => a.key === 'c:rest'), '쉬기는 방문마다 한 번');
 }
@@ -173,7 +174,11 @@ ok(s.encounter && s.encounter.key === 'main', '댄스홀 파티고어');
 E.act(s, 0, { type: 'pick', key: 'enc:table' });
 ok(!s.encounter, '탁자 밑으로 숨어 피함');
 run(s, 0, ['go:f7_vip', 'c:slide']);
-ok(s.ended && s.ended.type === 'wip' && s.floor === 8, '도서관 (아직 비어 있음) → 끝 화면');
+ok(s.floor === 8 && s.players[0].room === 'f8_entry', '도서관 도착');
+s.players[0].hp = 10; s.players[0].san = 10; s.world.sound = 0;
+for (const id of Object.keys(s.notes)) { const n = s.notes[id]; n.mark = BR.floors[n.floor].notes[id].truth ? 'trust' : 'doubt'; }
+run(s, 0, ['c:note', 'c:clock', 'go:f8_stackA', 'c:tape', 'go:f8_stackB', 'c:tape', 'go:f8_archive', 'c:tape', 'go:f8_reading', 'c:watch', 'c:pc', 'go:f8_arcade', 'c:walk']);
+ok(s.ended && s.ended.type === 'ending' && s.ended.kind === 'free', '혼자 · 쪽지 판단이 맞음 → 엔딩 "나감" (' + (s.ended && s.ended.right) + '/' + (s.ended && s.ended.total) + ')');
 ok(Object.keys(s.notes).filter((k) => k.startsWith('n3')).length === 3, '층 3 쪽지 3장');
 console.log('  상태: 턴', s.turn, '체력', s.players[0].hp, '정신력', s.players[0].san, '소리', s.world.sound);
 

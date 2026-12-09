@@ -14,6 +14,8 @@ export const PAL = {
   lobby: { wall: '#B5A145', ceil: '#D8CC8E', floor: '#6E5E30', light: '#FFF6C2', door: '#3A3110', stain: '#4E4420', haze: '#8A7A40', key: '#FFF2C0' },
   red:   { wall: '#8E2F22', ceil: '#6E2A20', floor: '#5A1E16', light: '#FFD2B0', door: '#2A0E0A', stain: '#3A120E', haze: '#5A2018', key: '#FFC8A8' },
   garage:{ wall: '#8A8A84', ceil: '#4A4A48', floor: '#5C5E5C', light: '#E8F2F4', door: '#3E4446', stain: '#3E403E', haze: '#9AA4A8', key: '#E8F4F8' },
+  library: { wall: '#5A4430', ceil: '#2E2418', floor: '#3A2A1E', light: '#F0D8A0', door: '#2A1C12', stain: '#22180E', haze: '#4A3826', key: '#F4DCA8' },
+  arcade: { wall: '#2A1E3A', ceil: '#140E20', floor: '#1E1628', light: '#E0C0FF', door: '#100A18', stain: '#0E0A14', haze: '#3A2850', key: '#E8D0FF' },
   party: { wall: '#C8A878', ceil: '#E0D0B0', floor: '#6A4A6A', light: '#FFF0D0', door: '#5A3A5A', stain: '#4A304A', haze: '#B09080', key: '#FFF2DC' },
   boiler: { wall: '#4A3428', ceil: '#2A2018', floor: '#2E2620', light: '#F0B070', door: '#1E1610', stain: '#1A120C', haze: '#5A3A24', key: '#F4C088' },
   hotel: { wall: '#6A3A2E', ceil: '#3A2A22', floor: '#5A1E1A', light: '#F2D8A8', door: '#4A2E1E', stain: '#3A1410', haze: '#4A2A20', key: '#F6DEB0' },
@@ -22,7 +24,7 @@ export const PAL = {
   dark:  { wall: '#2E3448', ceil: '#14161E', floor: '#1A1C22', light: '#F2F0E6', door: '#4A505C', stain: '#101216', haze: '#202434', key: '#E8E8F0' },
 };
 
-const WALLPAT = { lobby: 'none', red: 'none', garage: { kind: 'panels', cell: 0.3 }, dark: { kind: 'courses', cell: 0.05 }, station: { kind: 'courses', cell: 0.045 }, office: 'none', hotel: { kind: 'streaks', cell: 0.03 }, boiler: { kind: 'courses', cell: 0.05 }, party: { kind: 'streaks', cell: 0.06 } };
+const WALLPAT = { lobby: 'none', red: 'none', garage: { kind: 'panels', cell: 0.3 }, dark: { kind: 'courses', cell: 0.05 }, station: { kind: 'courses', cell: 0.045 }, office: 'none', hotel: { kind: 'streaks', cell: 0.03 }, boiler: { kind: 'courses', cell: 0.05 }, party: { kind: 'streaks', cell: 0.06 }, library: { kind: 'boards', cell: 0.03 }, arcade: 'none' };
 
 // 원근 상자: 정면 벽 [x0,y0,x1,y1] (부록 A: 중심, 반폭 18/136, 반높이 12/56)
 const BX0 = 0.368, BX1 = 0.632, BY0 = 0.286, BY1 = 0.714;
@@ -323,6 +325,28 @@ add('f7_balloon_lit', corridor({ pal: 'party', light: 'lit', backDoor: false, ex
 for (const light of ['lit', 'dim']) add(`f7_hall_${light}`, corridor({ pal: 'party', light, extra: [P.doorL(pt), P.doorR(pt), ...S7.disco()] }));
 add('f7_slide_dim', corridor({ pal: 'party', light: 'dim', backDoor: false, extra: [...S7.slide()] }));
 add('f7_partygoer', corridor({ pal: 'party', light: 'dim', extra: [...S7.table(), ...S7.balloons(5, 5, 0.02, 0.15)] }));
+
+// 도서관 · 아케이드
+const S8 = {
+  shelves: () => [
+    { id: 'shL', plane: 'play', outline: [[0.0, 0.05], [0.3, 0.22], [0.3, 0.78], [0.0, 0.95]], tone: '#6A4A2A', form: { kind: 'plane', yaw: 65, ridged: { along: 'v', period: 0.05, profile: 'step' } }, pattern: { kind: 'boards', cell: 0.012 }, role: 'mass' },
+    { id: 'shR', plane: 'play', outline: [[1.0, 0.05], [0.7, 0.22], [0.7, 0.78], [1.0, 0.95]], tone: '#62442A', form: { kind: 'plane', yaw: -65, ridged: { along: 'v', period: 0.05, profile: 'step' } }, pattern: { kind: 'boards', cell: 0.012 }, role: 'mass' },
+  ],
+  tv: () => [{ id: 'tv', plane: 'mid', box: [0.42, 0.44, 0.16, 0.16], tone: '#2A2A2A', form: 'relief', role: 'mass' },
+    { id: 'scr', plane: 'mid', box: [0.44, 0.46, 0.12, 0.1], tone: '#C8D0B0', form: 'flat', role: 'light', emis: 90 },
+    { id: 'pc', plane: 'play', box: [0.74, 0.52, 0.12, 0.14], tone: '#B8B4A0', form: 'relief', role: 'mass' },
+    { id: 'pcs', plane: 'play', box: [0.755, 0.54, 0.09, 0.07], tone: '#40C070', form: 'flat', role: 'light', emis: 80 }],
+  machines: () => [0, 1, 2].flatMap((i) => [
+    { id: 'mL' + i, plane: 'play', box: [0.02 + i * 0.1, 0.34 + i * 0.05, 0.07, 0.4 - i * 0.07], tone: '#3A2A50', form: 'relief', role: 'mass', group: 'mach' },
+    { id: 'sL' + i, plane: 'play', box: [0.03 + i * 0.1, 0.38 + i * 0.05, 0.05, 0.08 - i * 0.01], tone: ['#40E0D0', '#F060C0', '#F0D040'][i], form: 'flat', role: 'light', emis: 100, group: 'scr' },
+    { id: 'mR' + i, plane: 'play', box: [0.91 - i * 0.1, 0.34 + i * 0.05, 0.07, 0.4 - i * 0.07], tone: '#3A2A50', form: 'relief', role: 'mass', group: 'mach' },
+    { id: 'sR' + i, plane: 'play', box: [0.92 - i * 0.1, 0.38 + i * 0.05, 0.05, 0.08 - i * 0.01], tone: ['#F0D040', '#40E0D0', '#F060C0'][i], form: 'flat', role: 'light', emis: 100, group: 'scr' },
+  ]),
+};
+for (const light of ['dim', 'dark']) add(`f8_library_${light}`, corridor({ pal: 'library', light, extra: [...S8.shelves()] }));
+add('f8_vhs_dim', corridor({ pal: 'library', light: 'dim', backDoor: false, extra: [...S8.tv()], lampsExtra: [{ x: 0.5, y: 0.52, radius: 0.3, color: '#C8D0B0', plane: 'mid' }] }));
+add('f8_arcade_lit', corridor({ pal: 'arcade', light: 'lit', extra: [...S8.machines(), { id: 'out', plane: 'mid', box: [0.47, 0.43, 0.06, 0.284], tone: '#F8F0E0', form: 'flat', role: 'light', emis: 110 }] }));
+add('f8_librarian', corridor({ pal: 'library', light: 'dim', extra: [...S8.shelves()] }));
 
 // ── 쓰기 ──
 const filter = process.argv[2] ? new RegExp(process.argv[2]) : null;

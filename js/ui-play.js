@@ -148,12 +148,12 @@
       const hot = ch.encounter;
       if (hot) list = ch.actions.slice();
       else if (this.menu === 'move' && ch.moves.length) {
-        list = ch.moves.map((m) => ({ ...m, sub: m.toward ? '목표 쪽' : m.locked ? '잠김' : '', toward: m.toward }));
+        list = ch.moves.map((m) => ({ ...m, sub: this.hint && m.toward ? '목표 쪽' : m.locked ? '잠김' : '', toward: this.hint && m.toward }));
         list.push({ key: 'back', label: '돌아간다', local: true });
       } else if (ch.actions.length + ch.moves.length <= 4) {
         // 다 들어가면 문도 바로 보여 준다
         this.menu = 'main';
-        list = [...ch.actions, ...ch.moves.map((m) => ({ ...m, sub: m.toward ? '목표 쪽' : m.locked ? '잠김' : '', toward: m.toward }))];
+        list = [...ch.actions, ...ch.moves.map((m) => ({ ...m, sub: this.hint && m.toward ? '목표 쪽' : m.locked ? '잠김' : '', toward: this.hint && m.toward }))];
       } else {
         this.menu = 'main';
         const acts = ch.actions, room = ch.moves.length ? 3 : 4;
@@ -161,7 +161,7 @@
         if (this.page >= pages) this.page = 0;
         list = acts.slice(this.page * room, this.page * room + room);
         if (pages > 1) { if (list.length === room) list.pop(); list.push({ key: 'more', label: '다른 행동', local: true }); }
-        if (ch.moves.length) list.push({ key: 'move', label: '이동한다', local: true, sub: ch.moves.some((m) => m.toward) ? '목표 쪽 있음' : `문 ${ch.moves.length}`, toward: ch.moves.some((m) => m.toward) });
+        if (ch.moves.length) list.push({ key: 'move', label: '이동한다', local: true, sub: this.hint && ch.moves.some((m) => m.toward) ? '목표 쪽 있음' : `문 ${ch.moves.length}`, toward: this.hint && ch.moves.some((m) => m.toward) });
         list = list.slice(0, 4);
       }
       list.forEach((c, i) => {
@@ -171,6 +171,11 @@
         if (i === 0) this.firstChoice = b;
       });
       if (!list.length) box.append(el('p', { class: 'waitline', text: '할 수 있는 것이 없다.' }));
+      // 힌트는 원할 때만: 누르면 이번 턴에만 목표 쪽 문과 지도의 목표 표시가 보인다
+      if (!hot && ch.moves.length && E.goalTargets(s, pid).length) {
+        box.append(el('button', { type: 'button', class: 'linkbtn hint', 'aria-pressed': String(!!this.hint), onclick: () => { this.hint = !this.hint; this.render(); } },
+          this.hint ? '힌트 숨기기' : '어디로 가야 할지 모르겠다 (힌트)'));
+      }
     },
 
     tickWait() {
@@ -220,7 +225,7 @@
     },
     pick(key) {
       BR.Save.markSeen('tip-keys');
-      this.menu = 'main'; this.page = 0; this.msg = '';
+      this.menu = 'main'; this.page = 0; this.msg = ''; this.hint = false;
       const S = ses();
       BR.Audio.blip(key.startsWith('enc:'));
       S.dispatch({ type: 'pick', key });
@@ -259,7 +264,7 @@
       });
     },
     renderMini(s, pid) {
-      U.clear(this.mini).append(el('span', { class: 'mini-head' }, el('span', { text: '지도' }), el('span', { text: '크게 보기' })), BR.Notebook.mapSvg(s, pid, true));
+      U.clear(this.mini).append(el('span', { class: 'mini-head' }, el('span', { text: '지도' }), el('span', { text: '크게 보기' })), BR.Notebook.mapSvg(s, pid, true, this.hint));
     },
     renderQuick(s, pid) {
       const p = s.players[pid];

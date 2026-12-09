@@ -156,6 +156,7 @@
       if (e.torch) s.players[pid].flags.torch = s.turn + 1;
       if (e.loseRandom) loseRandom(s, pid, out);
       if (e.join) joinMomo(s, pid);
+      if (e.ending) { endGame(s, pid, e.ending); return false; }
       if (e.warp) { log(s, pid, out.splice(0)); enterRoom(s, pid, e.warp, { announce: true }); } // 다른 방으로 옮겨진다
       if (e.encounter) startEncounter(s, e.encounter, s.players[pid].room);
       if (e.floor != null) { if (!changeFloor(s, pid, e.floor, out)) return false; }
@@ -281,6 +282,27 @@
     log(s, pid, out.splice(0));
     startFloor(s, n);
     return true;
+  }
+
+  // ───────── 엔딩 (3-3): 쪽지 판단이 대체로 맞았는지 + 둘 다 살아 있는지 ─────────
+  function noteScore(s) {
+    let right = 0, total = 0;
+    for (const [id, n] of Object.entries(s.notes)) {
+      const f = BR.floors[n.floor]; const def = f && f.notes[id]; if (!def || !n.mark || n.mark === 'hold') continue;
+      total++; if ((n.mark === 'trust') === !!def.truth) right++;
+    }
+    return { right, total };
+  }
+  function endGame(s, pid, kind) {
+    const sc = noteScore(s);
+    const good = sc.total === 0 ? false : sc.right / sc.total >= 0.6;
+    let k = kind;
+    if (kind === 'leave') {
+      const both = s.mode !== 'solo' && s.players.every((p) => !p.down && !p.waiting) && !s.world.leftDown;
+      k = s.mode === 'solo' ? (good ? 'free' : 'alone') : (both && good ? 'together' : 'alone');
+    }
+    s.ended = { type: 'ending', kind: k, right: sc.right, total: sc.total };
+    log(s, 'all', ['…'], 'event');
   }
 
   // ───────── 마주침 (3턴 판단) ─────────
@@ -420,7 +442,6 @@
       const label = seen ? `${to.name}${U.hasJong(to.name) && !/[ㄹ]$/.test(to.name) ? '으로' : '로'} 간다` : (to.sense || '문을 열고 들어간다');
       res.moves.push({ key: 'go:' + d.to, label, room: d.to, locked: st === 'locked', seen, toward: d.to === step });
     }
-    res.moves.sort((a, b) => (b.toward - a.toward));
     // 정신력 ≤ 2: 가짜 선택지
     if (p.san <= SAN_GLITCH) {
       const fk = FAKE[(s.turn + pid) % FAKE.length];

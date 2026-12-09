@@ -472,3 +472,5 @@ dialog.give::backdrop{background:rgba(0,0,0,.65)}
 .linkbtn{align-self:flex-start;background:none;border:0;padding:0;min-height:var(--tap);color:var(--sub);font-size:14px;text-decoration:underline}
 .linkbtn:hover{color:var(--text)}
 noscript p{padding:24px}
+
+.choices .linkbtn.hint{align-self:flex-end;min-height:32px;font-size:13px}

@@ -332,6 +332,23 @@ def partygoer():
     d.ellipse((cx - 24, 8, cx - 15, 19), fill=(216, 64, 64, 255)); d.point((cx - 21, 10), fill=(255, 180, 180, 255))
     return img
 
+# ───────── 사서 (도서관) ─────────
+# 지침의 "사서"는 원작 묘사를 확인하지 못해 새로 구성: 책장보다 큰 키, 허리를 숙인 마른 몸, 긴 손가락, 안경 같은 둥근 두 불빛.
+def librarian():
+    s = Sprite(); C = 1
+    cx = 66
+    s.poly([(cx - 6, 8), (cx + 8, 6), (cx + 12, 14), (cx + 9, 40), (cx + 6, 54), (cx - 7, 54), (cx - 9, 40), (cx - 8, 16)], C)   # 긴 외투
+    s.ell((cx + 4, 0, cx + 16, 10), C)                                   # 앞으로 숙인 머리
+    s.line([(cx - 7, 14), (cx - 13, 28), (cx - 14, 44)], C, 2)            # 늘어진 긴 팔
+    s.line([(cx + 10, 14), (cx + 18, 24), (cx + 24, 30)], C, 2)           # 책등을 훑는 팔
+    for dx, dy in ((4, -2), (5, 1), (4, 3)): s.line([(cx + 24, 30), (cx + 24 + dx, 30 + dy)], C)
+    for dx in (-2, 0, 2): s.line([(cx - 14, 44), (cx - 14 + dx, 49)], C)
+    img = s.render({C: ['#0A0806', '#16120E', '#2A2218', '#3E3224']}, light=(-0.3, -1.0))
+    d = ImageDraw.Draw(img)
+    for x in (cx + 8, cx + 13):   # 안경 같은 둥근 불빛
+        d.ellipse((x - 2, 4, x + 1, 7), outline=(255, 236, 170, 255)); d.point((x, 5), fill=(255, 250, 220, 255))
+    return img
+
 # ───────── 합성 ─────────
 def comp(base, layers, out, dark=None):
     img = Image.open(os.path.join(BASES, base + '.png')).convert('RGBA')
@@ -364,6 +381,7 @@ def main():
     res.append(comp('f5_hound', [lambda im: shadow(im, 68, 54, 28, 2, 120), hound()], 'f5_hound', dark=0.9))
     res.append(comp('f6_desmos', [desmos], 'f6_desmos'))
     res.append(comp('f7_partygoer', [lambda im: shadow(im, 76, 54, 10, 2, 90), partygoer()], 'f7_partygoer'))
+    res.append(comp('f8_librarian', [lambda im: shadow(im, 66, 54, 12, 2, 100), librarian()], 'f8_librarian'))
     # 미리보기 (×4)
     pv = Image.new('RGB', (W * 4 * 2 + 8, (H * 4 + 8) * ((len(res) + 1) // 2)), (0, 0, 0))
     for i, im in enumerate(res):

@@ -74,7 +74,8 @@
       return this.mapLegend(s, pid, f, me, you, g);
     },
     // 지도 그림만 (수첩과 플레이 화면의 작은 지도가 같이 쓴다)
-    mapSvg(s, pid, mini) {
+    mapSvg(s, pid, mini, hint) {
+      if (hint == null) hint = !!(BR.Play && BR.Play.hint);
       const f = E.floorOf(s);
       const [cols, rows] = f.mapSize;
       const CW = 180, CH = 130, RW = 124, RH = 74, PAD = 24;
@@ -134,7 +135,7 @@
         });
       }
       // 목표가 있는 방 (가 봤거나 옆에 있는 방만)
-      for (const id of E.goalTargets(s, pid)) {
+      for (const id of hint ? E.goalTargets(s, pid) : []) {
         const r = f.rooms[id]; if (!r || !(known(id) || near(id))) continue;
         const x = cx(r) - RW / 2 - 5, y = cy(r) - RH / 2 - 5;
         marks.append(svg('rect', { x, y, width: RW + 10, height: RH + 10, rx: 8, fill: 'none', stroke: '#D9B84A', 'stroke-width': 2, 'stroke-dasharray': '6 4' }));
@@ -153,7 +154,7 @@
       // 플레이 화면의 작은 지도: 지금 있는 방 주변 3×2칸만
       if (mini && me.room) {
         // 지금 방과 목표 쪽 다음 방이 함께 보이는 2×2칸
-        const r = f.rooms[me.room], st = E.stepToward(s, pid), nx = st ? f.rooms[st] : null;
+        const r = f.rooms[me.room], st = hint ? E.stepToward(s, pid) : null, nx = st ? f.rooms[st] : null;
         const cw = Math.min(2, cols), rh = Math.min(2, rows);
         const pick = (a, b, n) => Math.max(1, Math.min(n - 1, b != null ? Math.min(a, b) : (a === n ? a - 1 : a)));
         const c0 = pick(r.pos[0], nx && nx.pos[0] !== r.pos[0] ? nx.pos[0] : null, cols);
@@ -173,7 +174,7 @@
         el('li', {}, el('span', { class: 'lg-unk' }), el('span', { text: '안 가 본 곳' })),
         el('li', {}, el('span', { class: 'lg-safe' }), el('span', { text: '안전한 방' })),
         el('li', {}, el('span', { class: 'lg-lock' }), el('span', { text: '잠긴 문' })),
-        el('li', {}, el('span', { class: 'lg-goal', text: '목표' }), el('span', { text: '목표가 있는 곳' })),
+        BR.Play && BR.Play.hint ? el('li', {}, el('span', { class: 'lg-goal', text: '목표' }), el('span', { text: '목표가 있는 곳 (힌트)' })) : null,
         el('li', {}, el('span', { class: 'lg-pin', text: '✎' }), el('span', { text: '메모 핀' })),
         room ? el('li', { class: 'pin-form' }, el('form', { class: 'field', style: { width: '100%' }, onsubmit: (e) => { e.preventDefault(); ses().dispatch({ type: 'pin', room: me.room, text: pinIn.value }); } },
           el('label', { for: 'pin-in', text: `메모 · ${room.name}` }), pinIn, el('button', { class: 'btn', type: 'submit' }, '남기기'))) : null);
