@@ -1,5 +1,5 @@
 // 플레이 화면 (목업 Play / PlayAfter / PlayDanger / Play.m / Play.m.chat)
-// 데스크톱: 위 52px 바 / 왼쪽 600px 글+선택지 / 오른쪽 장면 680×280, 방 이름 띠, 카드, 채팅, 수첩 탭
+// 데스크톱: 위 52px 바 / 왼쪽 장면(혼자일 때는 남는 높이만큼 커짐)·방 이름 띠·카드(혼자: 프로필·지도 반반)·채팅·수첩 탭 / 오른쪽 600px 글+선택지
 // 모바일: 위 44px 바 / 장면 390×168 / 방·목표 띠 / 카드 2장 / 채팅 한 줄 / 글 / 선택지 / 수첩 탭
 (function (BR) {
   'use strict';
@@ -42,15 +42,17 @@
           this.chatList, form);
         this.chatPeek = el('button', { class: 'chat-peek', type: 'button', 'aria-label': '채팅 열기', onclick: () => this.openSheet() });
         this.chatDim = el('div', { class: 'chat-dim', onclick: () => this.closeSheet() });
+        this.mini = null;
         lower = [this.chatPeek, this.chatBox, this.chatDim];
       }
       const tabs = el('nav', { class: 'nbtabs', 'aria-label': '수첩' },
         el('button', { type: 'button', onclick: () => BR.Notebook.open('map') }, '지도'),
         el('button', { type: 'button', onclick: () => BR.Notebook.open('notes') }, '쪽지'),
         el('button', { type: 'button', onclick: () => BR.Notebook.open('items') }, '소지품'));
-      const side = el('aside', { class: 'side', 'aria-label': '장면 패널과 플레이어' }, this.sceneBox, this.strip, this.cards, ...lower, tabs);
-      this.root.append(this.top, el('div', { class: 'pbody' }, story, side));
-      this.scene = new BR.ScenePanel(this.sceneBox);
+      const side = el('aside', { class: 'side' + (solo ? ' solo' : ''), 'aria-label': '장면 패널과 플레이어' }, this.sceneBox, this.strip, this.cards, ...lower, tabs);
+      // 데스크톱: 왼쪽 장면·카드, 오른쪽 글·선택지
+      this.root.append(this.top, el('div', { class: 'pbody' }, side, story));
+      this.scene = new BR.ScenePanel(this.sceneBox, { grow: solo });
       this.logPid = null; this.logN = 0; this.chatSeen = S.state.chat.length;
       this.built = true;
     },
@@ -136,6 +138,7 @@
       this.firstChoice = null; this.keyButtons = [];
       if (this.msg) box.append(el('p', { class: 'notice err', role: 'alert', text: this.msg }));
       if (S.mode === 'hotseat') box.append(el('p', { class: 'turnline', text: `${p.name} 차례` }));
+      else if (s.mode !== 'solo' && s.picks[pid] == null && s.picks[E.other(pid)] != null) box.append(el('p', { class: 'turnline', text: ((n) => `${n}${U.hasJong(n) ? "은" : "는"} 이미 골랐다.`)(s.players[E.other(pid)].name) }));
       if (s.ended) { box.append(el('p', { class: 'waitline', text: '…' })); return; }
       if (S.mode === 'coop' && s.picks[pid] != null) {
         const q = s.players[E.other(pid)];

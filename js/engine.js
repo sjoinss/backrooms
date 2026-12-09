@@ -182,8 +182,8 @@
     const p = s.players[pid];
     // 진행에 꼭 필요한 열쇠·부품은 빼고 고른다 (막힘 방지)
     const pool = p.items.filter((it) => !/^key|ladder/.test(it.id));
-    out.push('불이 꺼졌다가 켜진다.');
-    if (!pool.length) { out.push('가방을 더듬는다. 다행히 없어진 것은 없다.'); return; }
+    out.push('불이 툭 나갔다가 다시 들어왔다.');
+    if (!pool.length) { out.push('가방을 뒤져 봤다. 다행히 없어진 건 없다.'); return; }
     const pick = pool[Math.floor(U.rng(s.turn * 31 + s.floor + 7)() * pool.length)];
     take(s, pid, pick.id, 1);
     out.push(`가방이 가볍다. ${BR.ITEMS[pick.id].name} 하나가 없어졌다.`);
@@ -461,7 +461,7 @@
     const p = s.players[pid];
     if (!p.room || !camWatching(s, p.room) || pick === 'wait' || /^(c:camwait|panel:)/.test(pick) || s.world.flags.alarm) return; // 키패드 앞에 서서 누르는 건 움직임으로 치지 않는다
     s.world.flags.alarm = true;
-    log(s, pid, ['삐—. 카메라 불이 붉게 깜박인다.', '어딘가에서 철컥, 문이 잠기는 소리.'], 'danger');
+    log(s, pid, ['삐이이. 카메라 불이 빨갛게 깜박인다.', '멀리서 철컥, 문 잠기는 소리가 났다.'], 'danger');
     chat(s, 'sys', '카메라에 들켰다. 출구가 잠겼다.');
     setFlash(s, pid, 'surprise');
   }
@@ -477,14 +477,14 @@
       if (q.down && partnerHere(s, pid) && take(s, pid, 'almond', 1)) {
         q.down = false; q.hp = 3; q.san = Math.max(q.san, 3);
         log(s, pid, [`${U.reul(q.name)} 일으킨다.`], 'choice');
-        log(s, 'all', [`아몬드워터를 입에 흘려 넣는다. ${U.ga(q.name)} 눈을 뜬다.`], 'result');
+        log(s, 'all', [`아몬드워터를 입에 조금씩 흘려 넣었다. ${U.ga(q.name)} 콜록거리면서 눈을 떴다.`], 'result');
         chat(s, 'sys', `${U.ga(p.name)} ${U.reul(q.name)} 일으켰다.`);
       }
       return;
     }
     if (pick.startsWith('fake:')) {
       log(s, pid, [pick.slice(5)], 'choice');
-      log(s, pid, ['손이 벽지를 짚었다. 아무것도 없었다.'], 'result');
+      log(s, pid, ['손을 뻗었는데 벽지만 만져졌다. 거기엔 아무것도 없었다.'], 'result');
       return;
     }
     if (pick.startsWith('panel:')) { resolvePanel(s, pid, pick.slice(6)); return; }
@@ -532,9 +532,9 @@
       log(s, pid, [`버튼: 빨강 ${v.red || 0} · 파랑 ${v.blue || 0} · 노랑 ${v.yellow || 0} · 흰색 ${v.white || 0}`], 'choice');
       if (['red', 'blue', 'yellow', 'white'].every((k) => (v[k] || 0) === code[k])) {
         apply(s, pid, [{ flag: 'elev_open' }, { expr: 'joy' }], out);
-        log(s, pid, ['딩. 엘리베이터 문이 열린다.'], 'result');
+        log(s, pid, ['띵. 엘리베이터 문이 열렸다.'], 'result');
         chat(s, 'sys', '엘리베이터 문이 열렸다.');
-      } else { addSound(s, pid, 1); log(s, pid, ['버저가 길게 운다. 문은 그대로다.'], 'danger'); }
+      } else { addSound(s, pid, 1); log(s, pid, ['부우웅, 버저가 길게 울렸다. 문은 그대로다.'], 'danger'); }
     } else if (typeof kind === 'string' && kind.startsWith('code:')) {
       // 층에 여러 개 있는 비밀번호: floor.codes[이름] = { code, flag, text, sys }
       const c = (f.codes || {})[kind.slice(5)];
@@ -547,9 +547,9 @@
       log(s, pid, [`입력: ${v || '(빈칸)'}`], 'choice');
       if (v === f.terminalCode) {
         apply(s, pid, [{ flag: f.terminalFlag || 'term_ok' }, { expr: 'joy' }], out); // 층마다 다른 깃발 (층 2의 term_ok와 섞이지 않게)
-        log(s, pid, f.terminalText || ['화면에 글자가 뜬다. "게이트 1".'], 'result');
+        log(s, pid, f.terminalText || ['화면에 글자가 떴다. "게이트 1".'], 'result');
         chat(s, 'sys', f.terminalSys || '단말기 암호가 풀렸다.');
-      } else { addSound(s, pid, 1); log(s, pid, ['삑. 화면이 붉게 깜박인다.'], 'danger'); }
+      } else { addSound(s, pid, 1); log(s, pid, ['삑. 화면이 빨갛게 깜박였다. 틀렸다.'], 'danger'); }
     }
   }
 
@@ -568,9 +568,9 @@
     s._noisy = false;
     const dark = isDark(s);
     if (f.blackout) {
-      if (dark) log(s, 'all', ['형광등이 한꺼번에 꺼진다.'], 'danger');
-      else if (isDark(s, s.turn + 1)) log(s, 'all', ['형광등이 떨리기 시작한다.'], 'event');
-      else if (isDark(s, s.turn - 1)) log(s, 'all', ['불이 다시 들어온다.'], 'event');
+      if (dark) log(s, 'all', ['형광등이 한꺼번에 꺼졌다. 깜깜하다.'], 'danger');
+      else if (isDark(s, s.turn + 1)) log(s, 'all', ['형광등이 파르르 떨기 시작했다. 곧 나간다.'], 'event');
+      else if (isDark(s, s.turn - 1)) log(s, 'all', ['불이 다시 들어왔다.'], 'event');
     }
     s.players.forEach((p, i) => {
       if (!present(s, i) || p.npc || p.down) return;
@@ -582,12 +582,18 @@
     });
     s.players.forEach((p, i) => {
       if (!present(s, i) || p.npc || !p.room || !roomOf(s, p.room).camera) return;
-      log(s, i, [camWatching(s, p.room) ? '천장 카메라의 빨간 불이 이쪽을 향한다.' : '카메라가 천천히 반대쪽으로 고개를 돌린다.'], camWatching(s, p.room) ? 'danger' : 'event');
+      log(s, i, [camWatching(s, p.room) ? '천장 카메라 빨간 불이 이쪽을 보고 있다. 움직이면 안 된다.' : '카메라가 위잉 소리를 내며 반대쪽으로 돌아갔다.'], camWatching(s, p.room) ? 'danger' : 'event');
     });
     // 온도계 신호 (층 6): 소리가 커지면 그것이 가까이 온다
-    if (f.heatSignal && s.world.sound >= 2 && !s.encounter) log(s, 'all', ['온도계 바늘이 빨간 칸으로 넘어간다. 공기가 일렁인다.'], 'danger');
+    if (f.heatSignal && s.world.sound >= 2 && !s.encounter) log(s, 'all', ['온도계 바늘이 빨간 칸으로 넘어갔다. 저쪽 공기가 아지랑이처럼 흔들린다.'], 'danger');
+    // 층 분위기 한 줄: 조용한 턴에 가끔, 같은 줄은 한 층에서 한 번만
+    if (f.ambient && f.ambient.length && !s.encounter && !dark && s.turn % 2 === 0 && U.rng(s.turn * 17 + s.floor * 101)() < 0.4) {
+      const seen = s.world.ambSeen || (s.world.ambSeen = {});
+      const left = f.ambient.map((t, i) => i).filter((i) => !seen[s.floor + ':' + i]);
+      if (left.length) { const i = left[Math.floor(U.rng(s.turn * 53 + s.floor)() * left.length)]; seen[s.floor + ':' + i] = true; log(s, 'all', [f.ambient[i]], 'ambient'); }
+    }
     // 긴 침묵 (둘이 할 때 채팅 없이 12턴)
-    if (s.mode !== 'solo') { if (++s.silentTurns >= 12) { s.silentTurns = 0; s.players.forEach((p, i) => { if (present(s, i) && !p.down) stat(s, i, 'san', -1); }); log(s, 'all', ['한참 동안 아무도 말하지 않았다.'], 'event'); } }
+    if (s.mode !== 'solo') { if (++s.silentTurns >= 12) { s.silentTurns = 0; s.players.forEach((p, i) => { if (present(s, i) && !p.down) stat(s, i, 'san', -1); }); log(s, 'all', ['한참 동안 둘 다 아무 말도 안 했다. 그게 더 무섭다.'], 'event'); } }
     // 마주침 시작
     if (!s.encounter) {
       const enc = f.encounters.main;
@@ -627,7 +633,7 @@
     const f = floorOf(s);
     const room = s.world.lastSafe && f.rooms[s.world.lastSafe] ? s.world.lastSafe : (s.mode === 'solo' ? f.start.solo : f.start.coop[0]);
     s.encounter = null; s.world.sound = 0; s.picks = {}; s.panel = {};
-    log(s, 'all', ['…', '눈을 뜬다. 익숙한 불빛. 아까 지나온 방이다.'], 'event');
+    log(s, 'all', ['…', '눈을 떴다. 아까 지나온 방이다. 어떻게 여기까지 왔는지 기억이 안 난다.'], 'event');
     s.players.forEach((p, i) => {
       if (!p.active || p.npc) { if (p.active) p.room = room; return; }
       p.down = false; p.hp = Math.max(p.hp, 5); p.san = 5;
@@ -690,11 +696,24 @@
 
   function runTurn(s) {
     const picks = s.picks; s.picks = {}; s.pickDeadline = null;
+    const mark = s.logSeq;
     for (const pid of [0, 1]) if (picks[pid] != null) resolvePick(s, pid, picks[pid]);
     if (s.encounter) resolveEncounter(s, picks);
+    tellPartner(s, mark);
     runRules(s, picks);
     tick(s);
     if (!s.ended) announceGoal(s);
+  }
+  // 둘이 할 때: 이번 턴에 상대가 무엇을 골랐는지 내 로그에도 한 줄 남긴다
+  function tellPartner(s, mark) {
+    if (s.mode === 'solo') return;
+    const picked = s.log.filter((e) => e.n > mark && e.kind === 'choice' && (e.to === 0 || e.to === 1));
+    for (const e of picked) {
+      const q = other(e.to);
+      if (!s.players[q] || !present(s, q) || s.players[q].npc) continue;
+      const where = partnerHere(s, q) ? '' : ' (다른 방)';
+      log(s, q, e.lines.map((l) => `${s.players[e.to].name}${where}: ${l}`), 'partner');
+    }
   }
   // 층 규칙: 조건이 처음 맞으면 한 번 실행 (예: 레버 세 개가 모두 올라가면 게이트가 열린다)
   function runRules(s, picks) {

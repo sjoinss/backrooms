@@ -182,6 +182,13 @@ ok(s.ended && s.ended.type === 'ending' && s.ended.kind === 'free', '혼자 · �
 ok(Object.keys(s.notes).filter((k) => k.startsWith('n3')).length === 3, '층 3 쪽지 3장');
 console.log('  상태: 턴', s.turn, '체력', s.players[0].hp, '정신력', s.players[0].san, '소리', s.world.sound);
 
+console.log('분위기 한 줄');
+{
+  const a = E.newGame({ mode: 'solo', names: ['도리'] });
+  for (let i = 0; i < 24; i++) E.act(a, 0, { type: 'pick', key: i % 2 ? 'go:f0_start' : 'go:f0_flicker' });
+  const amb = a.log.filter((e) => e.kind === 'ambient').map((e) => e.lines[0]);
+  ok(amb.length >= 2 && new Set(amb).size === amb.length, `조용한 턴에 가끔 나오고 겹치지 않는다 (${amb.length}줄)`);
+}
 console.log('핫시트(2인) 모드');
 const h = E.newGame({ mode: 'hotseat', names: ['도리', '모모'] });
 ok(h.players[0].room === 'f0_start' && h.players[1].room === 'f0_doors', '서로 다른 방에서 시작');
@@ -189,6 +196,7 @@ E.act(h, 0, { type: 'pick', key: 'c:note' });
 ok(h.turn === 0, '한 명만 고르면 턴이 넘어가지 않는다');
 E.act(h, 1, { type: 'pick', key: 'go:f0_flicker' });
 ok(h.turn === 1, '둘 다 고르면 한 턴');
+ok(h.log.some((e) => e.to === 1 && e.kind === 'partner' && /^도리 \(다른 방\): /.test(e.lines[0])) && h.log.some((e) => e.to === 0 && e.kind === 'partner' && /^모모/.test(e.lines[0])), '서로 무엇을 골랐는지 로그에 남는다');
 E.act(h, 0, { type: 'pick', key: 'go:f0_flicker' });
 E.act(h, 1, { type: 'timeout' });
 ok(h.players[0].room === 'f0_flicker' && h.players[1].room === 'f0_flicker', '같은 방에서 만남 (상대는 기다림 처리)');

@@ -205,6 +205,7 @@
       return el('div', { class: 'notes' }, list, el('article', { class: 'note-read', 'aria-label': '쪽지 읽기' },
         el('div', { class: 'paper' },
           el('div', { class: 'tx' }, ...def.text.map((t) => (typeof t === 'string' ? t : el('u', { text: t.u })))),
+          def.paper ? el('div', { class: 'pp', text: def.paper }) : null,
           el('div', { class: 'pl', text: `층 ${n.floor} · ${f.rooms[n.room] ? f.rooms[n.room].name : ''}` })),
         judge));
     },

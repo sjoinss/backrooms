@@ -4,11 +4,11 @@
 
   // 4-3 소지품. use: 쓰기 효과 (effects 형식은 엔진과 같다)
   BR.ITEMS = {
-    almond:     { icon: 'bottle', eff: '정신력 +5', name: '아몬드워터', desc: '병에 든 물. 달큰한 냄새가 난다. 정신력 +5.', use: [{ san: 5 }], useText: '아몬드워터를 마셨다. 숨이 고르게 돌아온다.' },
-    energybar:  { icon: 'bar', eff: '정신력 +2 · 다음 달리기 소리 없음', name: '에너지바', desc: '포장이 바스락거린다. 정신력 +2, 다음 달리기에 소리가 나지 않는다.', use: [{ san: 2 }, { pflag: 'quietRun' }], useText: '에너지바를 씹었다. 다리에 힘이 들어간다.' },
-    battery:    { icon: 'battery', eff: '손전등 충전', name: '배터리', desc: '손전등에 넣을 수 있다.', use: [{ pflag: 'charged' }], needs: 'flashlight', useText: '손전등에 배터리를 갈아 끼웠다. 불빛이 하얘진다.' },
-    flashlight: { icon: 'flashlight', eff: '어둠 밝힘', name: '손전등', desc: '어둠을 밝힌다. 엔티티의 눈을 비출 수 있다.', use: [{ torch: true }], keep: true, useText: '손전등을 켰다. 둥근 빛이 벽을 훑는다.' },
-    ladder_part:{ icon: 'part', eff: '4개 모으면 사다리', name: '사다리 부품', desc: '금속 다리, 가로대, 연결쇠. 네 개를 모으면 사다리가 된다.', combine: { n: 4, into: 'ladder' }, useText: '부품 네 개를 맞물렸다. 사다리가 섰다.' },
+    almond:     { icon: 'bottle', eff: '정신력 +5', name: '아몬드워터', desc: '상표 없는 병에 든 물. 아몬드 우유 비슷한 냄새가 난다. 정신력 +5.', use: [{ san: 5 }], useText: '아몬드워터를 마셨다. 미지근하고 달다. 손 떨림이 좀 멎는다.' },
+    energybar:  { icon: 'bar', eff: '정신력 +2 · 다음 달리기 소리 없음', name: '에너지바', desc: '포장이 바스락거린다. 정신력 +2, 다음 달리기에 소리가 나지 않는다.', use: [{ san: 2 }, { pflag: 'quietRun' }], useText: '에너지바를 씹었다. 너무 달아서 이가 시리다. 다리에 힘이 좀 돈다.' },
+    battery:    { icon: 'battery', eff: '손전등 충전', name: '배터리', desc: '손전등에 넣을 수 있다.', use: [{ pflag: 'charged' }], needs: 'flashlight', useText: '손전등 건전지를 갈아 끼웠다. 누렇던 불빛이 하얘졌다.' },
+    flashlight: { icon: 'flashlight', eff: '어둠 밝힘', name: '손전등', desc: '어둠을 밝힌다. 엔티티의 눈을 비출 수 있다.', use: [{ torch: true }], keep: true, useText: '손전등을 켰다. 동그란 불빛 안쪽만 겨우 보인다.' },
+    ladder_part:{ icon: 'part', eff: '4개 모으면 사다리', name: '사다리 부품', desc: '금속 다리, 가로대, 연결쇠. 네 개를 모으면 사다리가 된다.', combine: { n: 4, into: 'ladder' }, useText: '부품 네 개를 끼워 맞췄다. 좀 흔들리지만 사다리는 사다리다.' },
     ladder:     { icon: 'ladder', eff: '천장 구멍에 세운다', name: '사다리', desc: '접이식 금속 사다리. 천장에 닿을 만큼 길다.' },
     key0:       { icon: 'key', eff: '나무 문', name: '나무 문 열쇠', desc: '천장 안에서 찾은 열쇠. 녹이 슬어 있다.' },
     key1:       { icon: 'key', eff: '철문 · 4개 필요', name: '철문 열쇠', desc: '철문 자물쇠 하나에 맞는 열쇠. 네 개가 필요하다.' },
@@ -16,7 +16,7 @@
     key7:       { icon: 'key', eff: 'VIP 방 문', name: '금색 열쇠', desc: '검은 풍선 속에서 나온 작은 금색 열쇠.' },
     alarm:      { icon: 'note', eff: '던지면 울린다', name: '알람 시계', desc: '태엽식 알람 시계. 사서를 다른 곳으로 끌어낸다.' },
     spray:      { icon: 'spray', eff: '나방 떼에 사용', name: '살충제', desc: '나방 떼에 쓴다.' },
-    mothjelly:  { icon: 'jelly', eff: '정신력 +2 · 달리기 1회 무소음', name: '나방 젤리', desc: '정신력 +2, 달리기 1회 무소음.', use: [{ san: 2 }, { pflag: 'quietRun' }], useText: '젤리를 삼켰다. 끈적하다.' },
+    mothjelly:  { icon: 'jelly', eff: '정신력 +2 · 달리기 1회 무소음', name: '나방 젤리', desc: '정신력 +2, 달리기 1회 무소음.', use: [{ san: 2 }, { pflag: 'quietRun' }], useText: '나방 젤리를 눈 딱 감고 삼켰다. 의외로 포도 맛이다.' },
   };
 
   // 4-7 표정 11종. 우선순위는 배열 순서(위가 먼저). 층 특수 표정도 여기 하나로 관리한다.

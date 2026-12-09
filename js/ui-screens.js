@@ -34,7 +34,7 @@
       U.clear(this.root).append(
         el('h1', { class: 'title', text: '백룸 탐사' }),
         el('nav', { 'aria-label': '메인 메뉴', class: 'menu' },
-          el('button', { class: 'btn primary', type: 'button', onclick: go('solo') }, el('span', { text: '혼자 시작' })),
+          el('button', { class: 'btn', type: 'button', onclick: go('solo') }, el('span', { text: '혼자 시작' })),
           el('button', { class: 'btn', type: 'button', onclick: go('coop') }, el('span', { text: '둘이 시작' })),
           el('button', { class: 'btn', type: 'button', onclick: go('continue') }, el('span', { text: '이어하기' }), last ? el('small', { text: `${last.players.map((p) => p.name).join('·')} · 층 ${last.floor}` }) : null),
           el('button', { class: 'btn', type: 'button', onclick: go('settings') }, el('span', { text: '설정' }))));
@@ -431,10 +431,10 @@
       const en = state && state.ended && state.ended.type === 'ending' ? state.ended : null;
       if (en) {
         const T = {
-          together: ['함께 나감', ['아케이드 끝에서 둘이 같이 문을 연다.', '바깥은 저녁이다. 어디선가 형광등이 아니라 매미가 운다.']],
-          free: ['나감', ['아케이드 끝 문을 연다.', '등 뒤에서 누군가 "잘 가"라고 말한다. 내 목소리다.']],
-          alone: ['혼자 나감', ['문이 닫힌다. 문 앞에 쪽지 한 장이 남는다.', '글씨가 우는 듯하다.']],
-          stay: ['남음', ['눈을 뜨자 노란 벽지와 젖은 카펫.', '벽의 쪽지 문구가 조금 바뀌어 있다.']],
+          together: ['함께 나감', ['아케이드 끝 문을 둘이 같이 밀었다.', '바깥은 저녁이다. 형광등 소리 대신 매미가 운다. 모모가 "지금 몇 시야?" 하고 휴대폰을 꺼냈는데, 화면이 켜졌다.', '도리 주머니에 볼펜이 한 자루 있다. 이번엔 쪽지를 안 써도 된다.']],
+          free: ['나감', ['아케이드 끝 문을 열었다.', '등 뒤에서 누가 "잘 가" 했다. 도리 목소리였다. 돌아보지 않았다.']],
+          alone: ['혼자 나감', ['문이 닫혔다. 뒤를 돌아봤는데 아무도 없다.', '문 앞에 종이 한 장이 떨어져 있다. 볼펜 글씨에 세모로 접힌 귀퉁이. "다음엔 글씨 잘 봐."']],
+          stay: ['남음', ['눈을 떠 보니 노란 벽지에 젖은 카펫이다. 형광등이 웅웅거린다.', '벽에 종이가 붙어 있다. 볼펜, 세모로 접힌 귀퉁이. 그런데 문장이 조금 바뀌었다.', '주머니 속 볼펜이 아까보다 닳아 있다.']],
         }[en.kind] || ['끝', []];
         U.clear(this.root).append(el('div', { class: 'end' },
           el('h1', { id: 'end-h', text: T[0] }), ...T[1].map((l) => el('p', { text: l })),

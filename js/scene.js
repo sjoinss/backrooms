@@ -14,8 +14,10 @@
   }
 
   class ScenePanel {
-    constructor(box) {
+    constructor(box, opts) {
       this.box = box;
+      this.grow = !!(opts && opts.grow);
+      this.cropW = W;
       this.canvas = document.createElement('canvas');
       this.canvas.setAttribute('role', 'img');
       this.ctx = this.canvas.getContext('2d');
@@ -32,10 +34,17 @@
       this.canvas.style.width = '0px';
       const bw = this.box.clientWidth || document.documentElement.clientWidth;
       const bh = stacked ? Infinity : this.box.clientHeight;
-      const k = Math.max(1, Math.min(6, Math.floor(bw / w), Math.floor(bh / H)));
-      if (this.canvas.width !== w) { this.canvas.width = w; this.canvas.height = H; }
-      this.canvas.style.width = w * k + 'px';
-      this.canvas.style.height = H * k + 'px';
+      let k = Math.max(1, Math.min(6, Math.floor(bw / w), Math.floor(bh / H)));
+      let cw = w;
+      if (this.grow && !stacked && bh / H > bw / W) {
+        // 혼자(데스크톱): 상자 높이가 남으면 장면을 키워 채우고, 양옆은 최대 1/4까지 잘라 낸다
+        k = Math.min(bh / H, bw / (W * 0.75), 10);
+        cw = Math.min(W, Math.round(bw / k));
+      }
+      if (this.canvas.width !== cw) { this.canvas.width = cw; this.canvas.height = H; }
+      this.canvas.style.width = Math.round(cw * k) + 'px';
+      this.canvas.style.height = Math.round(H * k) + 'px';
+      this.cropW = cw;
       this.mobile = mobile;
       this.draw();
     }
@@ -56,9 +65,10 @@
       const paint = () => {
         if (this.cur !== sc) return;
         c.fillStyle = '#000'; c.fillRect(0, 0, this.canvas.width, H);
-        c.drawImage(im, this.mobile ? -(W - MW) / 2 : 0, 0);
+        const ox = -Math.floor((W - this.canvas.width) / 2);
+        c.drawImage(im, ox, 0);
         if (sc.torch) { // 손전등: 가운데 둥근 빛
-          const g = c.createRadialGradient(68, 30, 4, 68, 30, 34);
+          const g = c.createRadialGradient(68 + ox, 30, 4, 68 + ox, 30, 34);
           g.addColorStop(0, 'rgba(255,246,194,.35)'); g.addColorStop(1, 'rgba(255,246,194,0)');
           c.fillStyle = g; c.fillRect(0, 0, W, H);
         }
