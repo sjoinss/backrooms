@@ -12,11 +12,13 @@
     exitTo: 3,
     blackout: { on: 2, off: 1 },
     terminalCode: '들었어',
+    brief: ['할 일: 쪽지 세 장에서 밑줄 친 글자를 모아 허브 단말기에 넣고, 게이트를 열어 파이프 복도로 나간다.', '불이 꺼지는 동안에는 문이 두 개인 방에 있어야 안전하다.'],
     goals: [
-      { text: '쪽지 3장 모으기 ({notes}/3)', done: { any: [{ note: ['n2_a', 'n2_b', 'n2_c'] }, { flag: 'term_ok' }] } },
-      { text: '허브 단말기 암호 풀기', done: { flag: 'term_ok' } },
-      { text: '게이트를 열고 출구로', done: { flag: 'gate1_open' } },
-      { text: '파이프 복도로 나가기', done: { flag: 'never' } },
+      { text: '밑줄 쪽지 모으기 ({notes}/3)', done: { any: [{ note: ['n2_a', 'n2_b', 'n2_c'] }, { flag: 'term_ok' }] },
+        at: [{ room: 'f2_roomA', if: { noNote: 'n2_a' } }, { room: 'f2_roomB', if: { noNote: 'n2_b' } }, { room: 'f2_east', if: { noNote: 'n2_c' } }] },
+      { text: '허브 단말기에 세 글자 넣기', done: { flag: 'term_ok' }, at: ['f2_hub'] },
+      { text: '게이트 1 열기', done: { flag: 'gate1_open' }, at: ['f2_gate'] },
+      { text: '파이프 복도로 나가기', done: { flag: 'never' }, at: ['f2_pipes'] },
     ],
     notes: {
       n2_a: { text: ['불이 꺼지면 아무도 ', { u: '들' }, '리지 않게 해라.'], truth: true },
@@ -39,17 +41,19 @@
     },
     rooms: {
       f2_hub: {
+        sense: '기계 소리가 큰 쪽으로 간다',
         name: '허브', pos: [3, 2], scene: 'f2_hub', light: 'lit', safe: true, emergency: true,
         doors: [{ to: 'f2_west' }, { to: 'f2_north' }, { to: 'f2_east' }, { to: 'f2_south' }],
         textFirst: ['엘리베이터 문이 열리자 기계 소리가 밀려든다.', '형광등이 일정한 간격으로 꺼졌다 켜진다.'],
         text: ['방 한가운데 단말기가 있다. 화면에 커서가 깜박인다. 글자 세 칸.'],
         textIf: [{ if: { flag: 'term_ok' }, text: ['단말기 화면: "게이트 1".'] }],
         choices: [
-          { id: 'term', label: '단말기에 글자를 입력한다', if: { noFlag: 'term_ok' }, effects: [{ panel: 'code' }] },
-          { id: 'rest', label: '불빛 아래 숨을 고른다', if: { sanLt: 10 }, effects: [{ san: 1 }], text: ['기계 소리 사이로 숨을 센다. 하나, 둘, 셋.'] },
+          { id: 'term', label: '단말기에 글자를 입력한다', repeat: true, if: { noFlag: 'term_ok' }, effects: [{ panel: 'code' }] },
+          { id: 'rest', label: '불빛 아래 숨을 고른다', perVisit: true, if: { sanLt: 10 }, effects: [{ san: 1 }], text: ['기계 소리 사이로 숨을 센다. 하나, 둘, 셋.'] },
         ],
       },
       f2_west: {
+        sense: '스프레이 냄새가 나는 복도로 간다',
         name: '서쪽 복도', pos: [2, 2], scene: 'f2_hall', light: 'lit', emergency: true,
         doors: [{ to: 'f2_hub' }, { to: 'f2_roomA' }],
         text: ['벽에 스프레이로 화살표가 그려져 있다. 반쯤 지워졌다.'],
@@ -58,6 +62,7 @@
         ],
       },
       f2_roomA: {
+        sense: '불빛이 꺼지지 않는 방으로 간다',
         name: '두 문 방 A', pos: [1, 2], scene: 'f2_twodoor', light: 'lit', safe: true,
         doors: [{ to: 'f2_west' }, { to: 'f2_south' }],
         text: ['양쪽 벽에 문이 하나씩. 불이 꺼지지 않는다.'],
@@ -67,6 +72,7 @@
         ],
       },
       f2_north: {
+        sense: '형광등이 흔들리는 복도로 간다',
         name: '북쪽 복도', pos: [3, 1], scene: 'f2_hall', light: 'lit', emergency: true,
         doors: [{ to: 'f2_hub' }, { to: 'f2_roomB' }],
         text: ['노출된 형광등이 천장에 매달려 흔들린다.'],
@@ -75,34 +81,38 @@
         ],
       },
       f2_roomB: {
+        sense: '의자 넘어지는 소리가 난 방으로 간다',
         name: '두 문 방 B', pos: [4, 1], scene: 'f2_twodoor', light: 'lit', safe: true,
         doors: [{ to: 'f2_north' }, { to: 'f2_east' }],
         text: ['문이 두 개인 방. 바닥에 접이식 의자가 넘어져 있다.'],
         textIf: [{ if: { noNote: 'n2_b' }, text: ['의자 밑에 쪽지가 깔려 있다.'] }],
         choices: [
           { id: 'note', label: '의자 밑 쪽지를 꺼낸다', if: { noNote: 'n2_b' }, effects: [{ note: 'n2_b' }], text: ['밑줄 친 글자가 하나 있다. 글씨가 도리의 것과 닮았다.'] },
-          { id: 'box', label: '구석 공구함을 연다', once: true, effects: [{ give: 'battery' }], text: ['배터리 하나가 굴러 나온다.'] },
+          { id: 'box', label: '구석 공구함을 연다', effects: [{ give: 'battery' }], text: ['배터리 하나가 굴러 나온다.'] },
         ],
       },
       f2_east: {
+        sense: '썩은 냄새가 나는 쪽으로 간다',
         name: '기계실', pos: [4, 2], scene: 'f2_pipes', light: 'lit', emergency: true,
         doors: [{ to: 'f2_hub' }, { to: 'f2_roomB' }, { to: 'f2_gate' }],
         text: ['굵은 파이프가 벽을 따라 지나간다. 썩은 냄새가 난다.'],
         textIf: [{ if: { noNote: 'n2_c' }, text: ['파이프 이음매에 쪽지가 끼어 있다.'] }],
         choices: [
           { id: 'note', label: '파이프의 쪽지를 뺀다', if: { noNote: 'n2_c' }, effects: [{ note: 'n2_c' }], text: ['종이가 따뜻하다. 밑줄이 하나.'] },
-          { id: 'crate', label: '드럼통 뒤를 뒤진다', once: true, effects: [{ give: 'almond' }], text: ['아몬드워터 한 병이 숨겨져 있다.'] },
+          { id: 'crate', label: '드럼통 뒤를 뒤진다', effects: [{ give: 'almond' }], text: ['아몬드워터 한 병이 숨겨져 있다.'] },
         ],
       },
       f2_south: {
+        sense: '유리 밟는 소리가 나는 복도로 간다',
         name: '남쪽 복도', pos: [3, 3], scene: 'f2_hall', light: 'lit', emergency: true,
         doors: [{ to: 'f2_hub' }, { to: 'f2_roomA' }, { to: 'f2_roomC' }],
         text: ['바닥에 유리 조각이 흩어져 있다. 밟으면 소리가 난다.'],
         choices: [
-          { id: 'sweep', label: '발로 유리를 밀어낸다', once: true, effects: [{ sound: 1 }], text: ['자갈자갈. 소리가 생각보다 크다.'] },
+          { id: 'sweep', label: '발로 유리를 밀어낸다', effects: [{ sound: 1 }], text: ['자갈자갈. 소리가 생각보다 크다.'] },
         ],
       },
       f2_roomC: {
+        sense: '벽에 숫자가 보이는 방으로 간다',
         name: '두 문 방 C', pos: [2, 3], scene: 'f2_twodoor', light: 'lit', safe: true,
         doors: [{ to: 'f2_south' }, { to: 'f2_gate' }],
         text: ['문이 두 개. 벽에 숫자 1이 크게 쓰여 있다.'],
@@ -111,6 +121,7 @@
         ],
       },
       f2_gate: {
+        sense: '셔터가 보이는 쪽으로 간다',
         name: '게이트 홀', pos: [4, 3], scene: 'f2_gate', light: 'lit', emergency: true,
         doors: [{ to: 'f2_east' }, { to: 'f2_roomC' }, { to: 'f2_pipes', state: 'locked', needs: { flag: 'gate1_open' }, lockedText: '게이트 1이 닫혀 있다.' }],
         text: ['셔터 세 개가 나란히 있다. 1, 2, 3.'],
@@ -123,6 +134,7 @@
         ],
       },
       f2_pipes: {
+        sense: '열린 셔터 너머로 간다',
         name: '파이프 복도', pos: [5, 3], scene: 'f2_pipes', light: 'lit', safe: true,
         doors: [{ to: 'f2_gate' }],
         text: ['파이프가 끝없이 이어진다. 뜨거운 김이 새어 나온다.', '멀리서 전기 웅웅거림이 들린다.'],

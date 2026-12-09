@@ -448,3 +448,19 @@ dialog.give::backdrop{background:rgba(0,0,0,.65)}
 @media (max-width:420px){ .topbar .r{gap:10px} .topbar .exit{font-size:13px} }
 .topbar .inv{display:inline-flex;align-items:center;gap:4px;flex:none}
 .topbar .floor{flex:none}
+
+/* 목표 알림 줄 */
+.log .e.k-goal p{color:var(--accent);font-size:15px;padding:6px 12px;border-left:3px solid var(--accent);background:rgba(217,184,74,.07)}
+/* 문 선택지와 목표 쪽 */
+.choice.go .n{color:var(--sub)}
+.choice.toward .s{color:var(--accent);font-weight:700}
+.choice.toward{border-color:var(--line-3)}
+/* 혼자: 작은 지도 */
+.cards.solo{flex:1;min-height:0;align-items:flex-start}
+.cards.solo .pcard{flex:0 0 320px}
+.minimap{flex:1;align-self:stretch;min-width:0;min-height:0;display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:var(--radius);background:var(--dark);padding:8px 10px;text-align:left;color:var(--sub)}
+.minimap:hover .mini-head span:last-child{color:var(--text)}
+.mini-head{display:flex;justify-content:space-between;font-size:14px;width:100%}
+.minimap svg{flex:1;min-height:0;width:100%}
+.lg-goal{width:22px;flex:none;color:var(--accent);font-size:11px;font-weight:700;text-align:center}
+@media (max-width:1023px){ .minimap{display:none} .cards.solo{flex:none} .cards.solo .pcard{flex:1} }

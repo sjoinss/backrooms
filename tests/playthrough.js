@@ -33,6 +33,19 @@ function pick(s, pid, key) {
 const run = (s, pid, keys) => keys.forEach((k) => pick(s, pid, k));
 const items = (s, pid) => s.players[pid].items.map((i) => i.id + '×' + i.n).join(' ');
 
+console.log('방향·선택지');
+{
+  const t = E.newGame({ mode: 'solo', names: ['도리'] });
+  ok(t.log.some((e) => e.kind === 'goal' && /할 일/.test(e.lines[0])), '층에 들어서면 할 일 안내');
+  ok(t.log.some((e) => e.kind === 'goal' && /^목표 · /.test(e.lines[0])), '첫 목표 알림');
+  E.act(t, 0, { type: 'pick', key: 'c:note' });
+  ok(!E.choicesFor(t, 0).actions.some((a) => a.key === 'c:note'), '한 번 고른 선택지는 사라진다');
+  const mv = E.choicesFor(t, 0).moves;
+  ok(mv.every((m) => !/왼쪽|오른쪽/.test(m.label)) && mv.some((m) => /냄새|불빛/.test(m.label)), '처음 가는 문은 단서로: ' + mv.map((m) => m.label).join(' / '));
+  ok(mv.filter((m) => m.toward).length === 1, '목표 쪽 문 하나 표시');
+  t.players[0].san = 5; E.act(t, 0, { type: 'pick', key: 'c:rest' }); t.players[0].san = 5;
+  ok(!E.choicesFor(t, 0).actions.some((a) => a.key === 'c:rest'), '쉬기는 방문마다 한 번');
+}
 console.log('혼자 모드');
 const s = E.newGame({ mode: 'solo', names: ['도리', '모모'] });
 ok(s.players[0].room === 'f0_start', '층 0 시작 방');
@@ -40,7 +53,8 @@ ok(E.count(s.players[0], 'almond') === 2 && E.count(s.players[0], 'flashlight') 
 run(s, 0, ['c:note', 'go:f0_wet', 'c:note', 'c:box', 'go:f0_arch', 'c:grope', 'go:f0_wet', 'go:f0_dark', 'c:note', 'go:f0_flicker', 'c:wait',
   'go:f0_doors', 'go:f0_dry', 'c:take', 'go:f0_red', 'c:peel']);
 ok(E.count(s.players[0], 'ladder_part') === 4, '사다리 부품 4개: ' + items(s, 0));
-E.act(s, 0, { type: 'use', item: 'ladder_part' });
+ok(E.choicesFor(s, 0).actions.some((a) => a.key === 'a:assemble'), '부품 4개면 어느 방에서나 "맞춘다" 선택지');
+E.act(s, 0, { type: 'pick', key: 'a:assemble' });
 ok(E.count(s.players[0], 'ladder') === 1, '사다리 조립');
 run(s, 0, ['go:f0_dry', 'go:f0_doors', 'go:f0_ladder', 'c:set', 'c:climb']);
 ok(E.count(s.players[0], 'key0') === 1, '나무 문 열쇠');

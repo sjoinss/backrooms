@@ -29,8 +29,10 @@
       const solo = S.state.mode === 'solo';
       let lower;
       if (solo) {
-        this.quick = el('section', { class: 'quick', 'aria-label': '소지품' });
-        lower = [this.quick];
+        // 혼자: 채팅 자리에 작은 지도 (소지품은 수첩에서)
+        this.mini = el('button', { type: 'button', class: 'minimap', 'aria-label': '지도 크게 보기', onclick: () => BR.Notebook.open('map') });
+        this.cards.classList.add('solo');
+        lower = [];
       } else {
         this.chatList = el('ul', { class: 'chat-list', role: 'log', 'aria-live': 'polite', 'aria-label': '채팅 기록' });
         this.chatInput = el('input', { class: 'input', type: 'text', maxlength: 200, 'aria-label': '채팅 입력', placeholder: '메시지 입력 (Enter로 보내기)', autocomplete: 'off' });
@@ -66,7 +68,7 @@
       U.clear(this.strip).append(room, el('span', { class: 'g', text: ' · 목표 ' + (E.goalText(s, pid) || '—') }));
       BR.Audio.level(s.world.sound, sc.dark);
       this.renderCards(s, pid);
-      if (this.quick) this.renderQuick(s, pid); else this.renderChat(s, pid);
+      if (this.mini) this.renderMini(s, pid); else this.renderChat(s, pid);
       if (BR.Notebook.isOpen()) BR.Notebook.render();
     },
 
@@ -103,7 +105,9 @@
       const fresh = vis.filter((e) => e.n > this.logN);
       if (fresh.length) this.log.querySelectorAll('.e.new').forEach((n) => n.classList.remove('new'));
       const speed = App().settings.speed;
-      const step = { slow: 0.5, normal: 0.22, fast: 0.07, instant: 0 }[speed] || 0.22;
+      const total = fresh.reduce((n, e) => n + e.lines.length, 0) || 1;
+      const base = { slow: 0.5, normal: 0.22, fast: 0.07, instant: 0 }[speed] ?? 0.22;
+      const step = Math.min(base, (speed === 'slow' ? 2.4 : 1.2) / total); // 한꺼번에 많이 들어와도 금방 다 보이게
       let k = 0;
       for (const e of fresh) {
         const box = el('div', { class: 'e k-' + e.kind + (glitch ? ' jitter' : '') + (rebuild ? '' : ' new') + (!rebuild && speed !== 'instant' ? ' anim' : '') });
@@ -144,8 +148,12 @@
       const hot = ch.encounter;
       if (hot) list = ch.actions.slice();
       else if (this.menu === 'move' && ch.moves.length) {
-        list = ch.moves.map((m) => ({ ...m, sub: m.locked ? '잠김' : '' }));
+        list = ch.moves.map((m) => ({ ...m, sub: m.toward ? '목표 쪽' : m.locked ? '잠김' : '', toward: m.toward }));
         list.push({ key: 'back', label: '돌아간다', local: true });
+      } else if (ch.actions.length + ch.moves.length <= 4) {
+        // 다 들어가면 문도 바로 보여 준다
+        this.menu = 'main';
+        list = [...ch.actions, ...ch.moves.map((m) => ({ ...m, sub: m.toward ? '목표 쪽' : m.locked ? '잠김' : '', toward: m.toward }))];
       } else {
         this.menu = 'main';
         const acts = ch.actions, room = ch.moves.length ? 3 : 4;
@@ -153,11 +161,11 @@
         if (this.page >= pages) this.page = 0;
         list = acts.slice(this.page * room, this.page * room + room);
         if (pages > 1) { if (list.length === room) list.pop(); list.push({ key: 'more', label: '다른 행동', local: true }); }
-        if (ch.moves.length) list.push({ key: 'move', label: '이동한다', local: true, sub: `문 ${ch.moves.length}` });
+        if (ch.moves.length) list.push({ key: 'move', label: '이동한다', local: true, sub: ch.moves.some((m) => m.toward) ? '목표 쪽 있음' : `문 ${ch.moves.length}`, toward: ch.moves.some((m) => m.toward) });
         list = list.slice(0, 4);
       }
       list.forEach((c, i) => {
-        const b = el('button', { type: 'button', class: 'choice' + (hot && i < 2 ? ' hot' : ''), disabled: c.disabled, onclick: () => this.choose(c) },
+        const b = el('button', { type: 'button', class: 'choice' + (hot && i < 2 ? ' hot' : '') + (c.toward ? ' toward' : '') + (c.key && c.key.startsWith('go:') ? ' go' : ''), disabled: c.disabled, onclick: () => this.choose(c) },
           el('span', { class: 'n', 'aria-hidden': 'true', text: String(i + 1) }), el('span', { text: c.label }), c.sub ? el('span', { class: 's', text: c.sub }) : null);
         box.append(b); this.keyButtons.push(b);
         if (i === 0) this.firstChoice = b;
@@ -235,18 +243,22 @@
     stateText(s, i) { const c = E.statusChips(s, i).filter((x) => x !== '안전한 방'); return c.length ? c.join(' · ') : '정상'; },
     renderCards(s, viewPid) {
       U.clear(this.cards);
+      if (this.mini) this.cards.append(this.mini);
       s.players.forEach((p, i) => {
         if (p.absent) return;
         const alert = s.encounter && s.encounter.players.includes(i);
         const role = i === viewPid ? '나' : '동료';
         const where = p.waiting ? '기다림' : `${role} · 층 ${s.floor}`;
-        this.cards.append(el('button', { type: 'button', class: 'pcard' + (i === viewPid ? ' me' : '') + (alert ? ' alert' : ''), onclick: () => BR.Notebook.openPlayers(i), 'aria-label': `${p.name} 상세 보기` },
+        this.cards.insertBefore(el('button', { type: 'button', class: 'pcard' + (i === viewPid ? ' me' : '') + (alert ? ' alert' : ''), onclick: () => BR.Notebook.openPlayers(i), 'aria-label': `${p.name} 상세 보기` },
           this.photo(i, E.exprFor(s, i)),
           el('span', { class: 'info' },
             el('span', { class: 'head' }, el('b', { text: p.name }), el('span', { text: where })),
             this.stat('hp', p.hp), this.stat('san', p.san),
-            el('span', { class: 'state', text: '상태: ' + this.stateText(s, i) }))));
+            el('span', { class: 'state', text: '상태: ' + this.stateText(s, i) }))), this.mini || null);
       });
+    },
+    renderMini(s, pid) {
+      U.clear(this.mini).append(el('span', { class: 'mini-head' }, el('span', { text: '지도' }), el('span', { text: '크게 보기' })), BR.Notebook.mapSvg(s, pid, true));
     },
     renderQuick(s, pid) {
       const p = s.players[pid];

@@ -249,6 +249,7 @@
     s.encounter = null; s.world.sound = 0; s.quietTurns = 0; s.picks = {}; s.panel = {}; s.floorTurn0 = s.turn + 1;
     if (!f || !Object.keys(f.rooms).length) { s.ended = { type: 'wip', floor: n }; return; }
     log(s, 'all', [f.title], 'floor');
+    if (f.brief) log(s, 'all', f.brief, 'goal');
     const starts = s.mode === 'solo' ? [f.start.solo, f.start.solo] : f.start.coop;
     // 같은 방에서 시작하는 사람은 먼저 자리를 잡아 둔다 (첫 방 이벤트가 둘 다 잡도록)
     s.players.forEach((p, i) => { if (!(s.mode === 'solo' && i === 1)) p.room = starts[i]; });
@@ -260,6 +261,7 @@
       enterRoom(s, i, starts[i], { arrive: true });
     });
     s.world.lastSafe = s.world.lastSafe && roomOf(s, s.world.lastSafe) ? s.world.lastSafe : starts[0];
+    announceGoal(s, true);
     if (!first) s.savedAt = Date.now();
   }
 
@@ -335,6 +337,50 @@
     }
   }
 
+  // 한 번만 보이는 선택지의 기록. perVisit이면 방에 들어올 때마다 다시 보인다
+  function doneKey(s, pid, c) {
+    const p = s.players[pid];
+    return 'done:' + p.room + ':' + c.id + (c.perVisit ? ':' + pid + ':' + (p.visits[p.room] || 0) : '');
+  }
+
+  // ───────── 목표와 방향 ─────────
+  function currentGoal(s, pid) {
+    const f = floorOf(s); if (!f || !f.goals) return null;
+    for (let i = 0; i < f.goals.length; i++) if (!test(s, pid, f.goals[i].done)) return { g: f.goals[i], i };
+    return null;
+  }
+  function goalTargets(s, pid) {
+    const cg = currentGoal(s, pid); if (!cg || !cg.g.at) return [];
+    return cg.g.at.filter((t) => typeof t === 'string' || test(s, pid, t.if)).map((t) => (typeof t === 'string' ? t : t.room));
+  }
+  // 목표 방까지 가는 첫 걸음 (지나갈 수 있는 문만)
+  function stepToward(s, pid) {
+    const p = s.players[pid], targets = new Set(goalTargets(s, pid));
+    if (!p.room || !targets.size || targets.has(p.room)) return null;
+    const prev = { [p.room]: null }, q = [p.room];
+    while (q.length) {
+      const cur = q.shift();
+      for (const d of doorsOf(s, cur)) {
+        if (d.to in prev) continue;
+        const locked = doorState(s, cur, d.to) === 'locked';
+        if (locked && !(d.needs && test(s, pid, d.needs))) continue;
+        if (!locked && d.own && d.needs && d.state !== 'locked' && !test(s, pid, d.needs)) continue;
+        prev[d.to] = cur;
+        if (targets.has(d.to)) { let r = d.to; while (prev[r] !== p.room) r = prev[r]; return r; }
+        q.push(d.to);
+      }
+    }
+    return null;
+  }
+  // 목표가 바뀌면 알린다
+  function announceGoal(s, force) {
+    const cg = currentGoal(s, 0);
+    const key = s.floor + ':' + (cg ? cg.i : 'x');
+    if (!force && s.world.goalKey === key) return;
+    s.world.goalKey = key;
+    if (cg) log(s, 'all', ['목표 · ' + goalText(s, 0)], 'goal');
+  }
+
   // ───────── 선택지 목록 (화면용) ─────────
   const FAKE = ['벽 속의 문을 연다', '천장의 불빛을 붙잡는다', '모모의 웃음소리를 따라간다', '바닥 아래로 내려간다'];
   function choicesFor(s, pid) {
@@ -359,19 +405,19 @@
     if (partnerHere(s, pid) && q.down) res.actions.push({ key: 'revive', label: `${U.reul(q.name)} 일으킨다 (아몬드워터 1)`, disabled: count(p, 'almond') < 1 });
     for (const c of r.choices || []) {
       if (!test(s, pid, c.if)) continue;
-      if (c.once && s.world.flags['done:' + p.room + ':' + c.id]) continue;
+      if (!c.repeat && s.world.flags[doneKey(s, pid, c)]) continue; // 한 번 고른 선택지는 숨긴다 (repeat만 남김)
       res.actions.push({ key: 'c:' + c.id, label: c.label });
     }
+    for (const c of f.anywhere || []) if (test(s, pid, c.if)) res.actions.push({ key: 'a:' + c.id, label: c.label });
+    const step = stepToward(s, pid);
     for (const d of doorsOf(s, p.room)) {
       const st = doorState(s, p.room, d.to);
-      const seen = s.world.visited[d.to];
-      const name = roomOf(s, d.to).name;
-      res.moves.push({ key: 'go:' + d.to, label: seen ? `${name}(으)로 간다` : '문을 열고 들어간다', room: d.to, locked: st === 'locked', seen: !!seen });
+      const to = roomOf(s, d.to), seen = !!s.world.visited[d.to];
+      // 처음 가는 문은 문 너머의 단서(냄새·소리·빛)로, 가 본 곳은 방 이름으로
+      const label = seen ? `${to.name}${U.hasJong(to.name) && !/[ㄹ]$/.test(to.name) ? '으로' : '로'} 간다` : (to.sense || '문을 열고 들어간다');
+      res.moves.push({ key: 'go:' + d.to, label, room: d.to, locked: st === 'locked', seen, toward: d.to === step });
     }
-    // 같은 방에 문이 여러 개인데 모두 미확인이면 이름 대신 방향으로 구분
-    const unseen = res.moves.filter((m) => !m.seen);
-    if (unseen.length > 1) unseen.forEach((m, i) => { m.label = ['왼쪽 문으로 간다', '오른쪽 문으로 간다', '앞쪽 문으로 간다', '뒤쪽 문으로 간다'][i] || m.label; });
-    for (const m of res.moves) m.label = m.label.replace('(으)로', U.hasJong(roomOf(s, m.room).name) && !/ㄹ$/.test(roomOf(s, m.room).name) ? '으로' : '로');
+    res.moves.sort((a, b) => (b.toward - a.toward));
     // 정신력 ≤ 2: 가짜 선택지
     if (p.san <= SAN_GLITCH) {
       const fk = FAKE[(s.turn + pid) % FAKE.length];
@@ -419,18 +465,18 @@
       enterRoom(s, pid, to, { announce: true });
       return;
     }
-    if (pick.startsWith('c:')) {
+    if (pick.startsWith('c:') || pick.startsWith('a:')) {
       const id = pick.slice(2);
       const r = roomOf(s, p.room);
-      const c = (r.choices || []).find((x) => x.id === id);
+      const c = (pick[0] === 'a' ? floorOf(s).anywhere || [] : r.choices || []).find((x) => x.id === id);
       if (!c || !test(s, pid, c.if)) return;
-      if (c.once) s.world.flags['done:' + p.room + ':' + c.id] = true;
+      if (!c.repeat) s.world.flags[doneKey(s, pid, c)] = true;
       log(s, pid, [c.label], 'choice');
       // 층 이동이 있는 선택지는 먼저 같이 갈 수 있는지 본다
       const fl = (c.effects || []).find((e) => e.floor != null);
       if (fl && s.mode !== 'solo') {
         const q = s.players[other(pid)];
-        if (!q.waiting && q.room !== p.room) { log(s, pid, [`${U.ga(q.name)} 아직 오지 않았다. 함께 가야 한다.`], 'result'); if (c.once) delete s.world.flags['done:' + p.room + ':' + c.id]; return; }
+        if (!q.waiting && q.room !== p.room) { log(s, pid, [`${U.ga(q.name)} 아직 오지 않았다. 함께 가야 한다.`], 'result'); if (!c.repeat) delete s.world.flags[doneKey(s, pid, c)]; return; }
       }
       out.push(...(c.text || []));
       apply(s, pid, c.effects, out);
@@ -572,6 +618,7 @@
     if (s.encounter) resolveEncounter(s, picks);
     runRules(s, picks);
     tick(s);
+    if (!s.ended) announceGoal(s);
   }
   // 층 규칙: 조건이 처음 맞으면 한 번 실행 (예: 레버 세 개가 모두 올라가면 게이트가 열린다)
   function runRules(s, picks) {
@@ -630,8 +677,8 @@
   // ───────── 화면이 읽는 값 ─────────
   function goalText(s, pid) {
     const f = floorOf(s); if (!f || !f.goals) return '';
-    for (const g of f.goals) {
-      if (test(s, pid, g.done)) continue;
+    const cg = currentGoal(s, pid);
+    for (const g of cg ? [cg.g] : []) {
       return g.text.replace(/\{count:(\w+)\}/g, (m, id) => Math.min(count(s.players[pid], id), 99))
         .replace('{notes}', Object.keys(f.notes).filter((id) => s.notes[id]).length)
         .replace(/\{flags:([\w,]+)\}/g, (m, l) => l.split(',').filter((k) => s.world.flags[k]).length);
@@ -695,5 +742,5 @@
     };
   }
 
-  BR.Engine = { newGame, act, choicesFor, sceneFor, exprFor, statusChips, goalText, summary, doorsOf, doorState, isDark, count, roomOf, floorOf, partnerHere, present, other, MAX_SLOTS, SAN_LOW, SAN_GLITCH, doorKey };
+  BR.Engine = { goalTargets, stepToward, newGame, act, choicesFor, sceneFor, exprFor, statusChips, goalText, summary, doorsOf, doorState, isDark, count, roomOf, floorOf, partnerHere, present, other, MAX_SLOTS, SAN_LOW, SAN_GLITCH, doorKey };
 })(window.BR);

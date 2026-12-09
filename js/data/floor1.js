@@ -11,11 +11,14 @@
     mapSize: [4, 3],
     exitTo: 2,
     elevatorCode: { red: 3, blue: 2, yellow: 1, white: 4 },
+    brief: ['할 일: 철문 열쇠 네 개를 찾아 철문을 열고, 주차장 차 색깔 수대로 엘리베이터 버튼을 누른다.'],
     goals: [
-      { text: '철문 열쇠 모으기 ({count:key1}/4)', done: { any: [{ has: ['key1', 4] }, { flag: 'gate_open' }] } },
-      { text: '철문 열기', done: { flag: 'gate_open' } },
-      { text: '엘리베이터 버튼 맞추기', done: { flag: 'elev_open' } },
-      { text: '둘이 함께 엘리베이터 타기', done: { flag: 'never' } },
+      { text: '철문 열쇠 모으기 ({count:key1}/4)', done: { any: [{ has: ['key1', 4] }, { flag: 'gate_once' }] },
+        at: [{ room: 'f1_gate', if: { noFlag: 'read_plate', } }, { room: 'f1_garC', if: { flag: 'read_plate', noFlag: 'key_car' } }, { room: 'f1_store', if: { noFlag: 'key_crate' } }, { room: 'f1_office', if: { noFlag: 'key_drawer' } }, { room: 'f1_dark', if: { noFlag: 'key_dark' } }] },
+      { text: '철문 열기 (열쇠 네 개)', done: { flag: 'gate_open' }, at: ['f1_gate'] },
+      { text: '주차장 차 색깔 세기', done: { flag: ['cnt_a', 'cnt_b', 'cnt_c'] }, at: [{ room: 'f1_garA', if: { noFlag: 'cnt_a' } }, { room: 'f1_garB', if: { noFlag: 'cnt_b' } }, { room: 'f1_garC', if: { noFlag: 'cnt_c' } }] },
+      { text: '색 버튼을 차 수대로 누르기', done: { flag: 'elev_open' }, at: ['f1_elev'] },
+      { text: '둘이 함께 엘리베이터 타기', done: { flag: 'never' }, at: ['f1_elev'] },
     ],
     notes: {
       n1_1: { text: ['열쇠는 차 안에 있다. 문은 두 번 열어야 한다.'], truth: true },
@@ -53,6 +56,7 @@
     },
     rooms: {
       f1_entry: {
+        sense: '비상구 불빛 쪽으로 간다',
         name: '입구 홀', pos: [1, 2], scene: 'f1_hall', light: 'lit', safe: true,
         doors: [{ to: 'f1_garA' }, { to: 'f1_store' }],
         textFirst: ['환기구가 끝나고 콘크리트 바닥에 떨어진다.', '차가운 형광등. 어디선가 물 떨어지는 소리.'],
@@ -60,31 +64,37 @@
         textIf: [{ if: { noNote: 'n1_1' }, text: ['기둥에 쪽지가 테이프로 붙어 있다.'] }],
         choices: [
           { id: 'note', label: '기둥의 쪽지를 뗀다', if: { noNote: 'n1_1' }, effects: [{ note: 'n1_1' }], text: ['글씨가 이상하게 익숙하다. 어디서 본 것 같다.'] },
-          { id: 'rest', label: '비상구 표시 아래 앉는다', if: { sanLt: 10 }, effects: [{ san: 1 }], text: ['초록빛이 손등에 닿는다. 조금 따뜻한 것 같다.'] },
+          { id: 'rest', label: '비상구 표시 아래 앉는다', perVisit: true, if: { sanLt: 10 }, effects: [{ san: 1 }], text: ['초록빛이 손등에 닿는다. 조금 따뜻한 것 같다.'] },
         ],
       },
       f1_garA: {
+        sense: '차 문 닫히는 소리가 난 쪽으로 간다',
         name: '주차장 1구역', pos: [2, 1], scene: 'f1_garage', light: 'lit',
         doors: [{ to: 'f1_entry' }, { to: 'f1_garB' }, { to: 'f1_dark' }],
         text: ['차들이 줄지어 서 있다. 바닥 가까이 옅은 안개가 깔려 있다.'],
+        textIf: [{ if: { flag: 'cnt_a' }, text: ['빨간 차 둘, 파란 차 하나를 세었다.'] }],
         choices: [
           { id: 'count', label: '차를 색별로 센다', effects: [{ flag: 'cnt_a' }], text: ['빨간 차 둘, 파란 차 하나.'] },
           { id: 'door', label: '빨간 차 문을 당겨 본다', text: ['잠겨 있다. 유리 안쪽에 김이 서려 있다.'] },
         ],
       },
       f1_garB: {
+        sense: '앞유리가 번쩍이는 쪽으로 간다',
         name: '주차장 2구역', pos: [3, 1], scene: 'f1_cars', light: 'lit',
         doors: [{ to: 'f1_garA' }, { to: 'f1_garC' }, { to: 'f1_gate' }],
         text: ['차들이 줄지어 서 있다. 모두 같은 방향을 본다.', '앞유리마다 물방울이 맺혀 있다.'],
+        textIf: [{ if: { flag: 'cnt_b' }, text: ['노란 차 하나, 흰 차 둘, 빨간 차 하나를 세었다.'] }],
         choices: [
           { id: 'count', label: '차를 색별로 센다', effects: [{ flag: 'cnt_b' }], text: ['노란 차 하나, 흰 차 둘, 빨간 차 하나.'] },
-          { id: 'box', label: '기둥 옆 상자를 연다', once: true, effects: [{ give: 'almond' }], text: ['아몬드워터 한 병. 뚜껑이 단단하다.'] },
+          { id: 'box', label: '기둥 옆 상자를 연다', effects: [{ give: 'almond' }], text: ['아몬드워터 한 병. 뚜껑이 단단하다.'] },
         ],
       },
       f1_garC: {
+        sense: '기둥에 숫자가 보이는 쪽으로 간다',
         name: '주차장 4번 줄', pos: [4, 1], scene: 'f1_garage', light: 'lit',
         doors: [{ to: 'f1_garB' }, { to: 'f1_office' }],
         text: ['기둥에 커다랗게 4라고 칠해져 있다.', '줄 첫 칸부터 차가 서 있다.'],
+        textIf: [{ if: { flag: 'cnt_c' }, text: ['파란 차 하나, 흰 차 둘을 세었다.'] }],
         choices: [
           { id: 'count', label: '차를 색별로 센다', effects: [{ flag: 'cnt_c' }], text: ['파란 차 하나, 흰 차 둘.'] },
           { id: 'car41', label: '4번 줄 1번 칸 차를 연다', if: { flag: 'read_plate', noFlag: 'key_car' }, effects: [{ flag: 'key_car' }, { give: 'key1' }, { expr: 'joy' }], text: ['문이 스르륵 열린다. 운전석에 열쇠가 꽂혀 있다.'] },
@@ -92,15 +102,17 @@
         ],
       },
       f1_store: {
+        sense: '톱밥 냄새가 나는 문을 연다',
         name: '창고', pos: [1, 3], scene: 'f1_hall', light: 'lit',
         doors: [{ to: 'f1_entry' }, { to: 'f1_drawing' }],
         text: ['나무 상자가 금속 선반에 쌓여 있다. 검은 글씨가 바래 있다.'],
         choices: [
           { id: 'crate', label: '못 박힌 상자를 뜯는다', if: { noFlag: 'key_crate' }, effects: [{ flag: 'key_crate' }, { give: 'key1' }, { sound: 1 }, { expr: 'joy' }], text: ['못이 끽 소리를 내며 빠진다. 톱밥 속에 열쇠가 있다.'] },
-          { id: 'shelf', label: '선반 위를 뒤진다', once: true, effects: [{ give: 'battery' }], text: ['상자 사이에 배터리 하나.'] },
+          { id: 'shelf', label: '선반 위를 뒤진다', effects: [{ give: 'battery' }], text: ['상자 사이에 배터리 하나.'] },
         ],
       },
       f1_drawing: {
+        sense: '벽에 무언가 붙은 복도로 간다',
         name: '그림 복도', pos: [2, 3], scene: 'f1_hall', light: 'dim',
         doors: [{ to: 'f1_store' }, { to: 'f1_dark' }],
         text: ['벽에 그림이 붙어 있다. 문 하나와 사람 둘.', '한 사람은 고개가 기울어 있다.'],
@@ -111,6 +123,7 @@
         ],
       },
       f1_dark: {
+        sense: '불이 꺼진 통로로 간다',
         name: '어두운 통로', pos: [2, 2], scene: 'f1_garage', light: 'dark',
         doors: [{ to: 'f1_garA' }, { to: 'f1_drawing' }],
         enter: [{ san: -1 }],
@@ -124,6 +137,7 @@
         ],
       },
       f1_office: {
+        sense: '책상 서랍 소리가 나는 문을 연다',
         name: '관리실', pos: [4, 2], scene: 'f1_hall', light: 'lit', safe: true,
         doors: [{ to: 'f1_garC' }, { to: 'f1_gate' }],
         text: ['책상과 서랍. 컴퓨터는 꺼져 있다.'],
@@ -134,6 +148,7 @@
         ],
       },
       f1_gate: {
+        sense: '쇠 냄새가 나는 쪽으로 간다',
         name: '철문 앞', pos: [3, 2], scene: 'f1_gate', light: 'lit',
         doors: [{ to: 'f1_garB' }, { to: 'f1_office' }, { to: 'f1_elev', state: 'locked', needs: { flag: 'gate_open' }, lockedText: '철문이 잠겨 있다. 자물쇠가 네 개다.' }],
         text: ['철문 위에 번호판이 걸려 있다.', '벽에 누군가 써 놓았다. "철문 번호판은 4-1이다. 숫자를 두 번 읽지 마라."'],
@@ -146,12 +161,13 @@
         ],
       },
       f1_elev: {
+        sense: '철문 너머로 간다',
         name: '엘리베이터 홀', pos: [4, 3], scene: 'f1_elev', light: 'lit', safe: true,
         doors: [{ to: 'f1_gate' }],
         text: ['엘리베이터 옆에 버튼 네 개. 빨강, 파랑, 노랑, 흰색.'],
         textIf: [{ if: { flag: 'elev_open' }, text: ['엘리베이터 문이 열려 있다. 안쪽 불빛이 차갑다.'] }],
         choices: [
-          { id: 'buttons', label: '색 버튼을 누른다', if: { noFlag: 'elev_open' }, effects: [{ panel: 'colors' }] },
+          { id: 'buttons', label: '색 버튼을 누른다', repeat: true, if: { noFlag: 'elev_open' }, effects: [{ panel: 'colors' }] },
           { id: 'ride', label: '엘리베이터에 탄다', if: { flag: 'elev_open' }, effects: [{ floor: 2 }], text: ['문이 닫힌다. 바닥이 아래로 꺼진다.'] },
         ],
       },
