@@ -8,6 +8,7 @@ require('../js/data/scenes.js');
 require('../js/data/floor0.js');
 require('../js/data/floor1.js');
 require('../js/data/floor2.js');
+require('../js/data/floor3.js');
 require('../js/data/floors-later.js');
 require('../js/engine.js');
 const E = BR.Engine;
@@ -20,7 +21,7 @@ function pick(s, pid, key) {
   // 마주침이 끼어들면 맞는 대처를 고른다
   if (ch.encounter) {
     const enc = E.floorOf(s).encounters[s.encounter.key];
-    const good = enc.options.find((o) => o.correct && (!o.needs || E.count(s.players[pid], o.needs)));
+    const good = enc.options.find((o) => (o.correct || o.progress) && (!o.needs || E.count(s.players[pid], o.needs)));
     E.act(s, pid, { type: 'pick', key: 'enc:' + good.id });
     return pick(s, pid, key);
   }
@@ -75,7 +76,34 @@ pick(s, 0, 'c:term');
 E.act(s, 0, { type: 'pick', key: 'panel:들었어' });
 ok(s.world.flags.term_ok, '단말기 암호 "들었어"');
 run(s, 0, ['go:f2_east', 'go:f2_gate', 'c:g1', 'go:f2_pipes', 'c:go']);
-ok(s.ended && s.ended.type === 'wip' && s.floor === 3, '층 3 (아직 비어 있음) → 끝 화면');
+ok(s.floor === 3 && s.players[0].room === 'f3_pipe', '층 3 도착 (파이프 굴)');
+ok(s.encounter && s.encounter.key === 'spider', '들어서자 스마일러 스파이더 추격');
+E.act(s, 0, { type: 'pick', key: 'enc:side' });
+ok(!s.encounter && s.world.flags.spider_gone, '옆문으로 뛰어들어 벗어남');
+s.players[0].hp = 10; s.players[0].san = 10;
+run(s, 0, ['go:f3_entry', 'c:note', 'go:f3_panel1', 'c:Mx']);
+ok(s.players[0].flash === 'shock', '레버 순서가 틀리면 감전 (표정 감전)');
+ok(E.exprFor(s, 0) === 'shock', '감전 표정이 가장 먼저');
+run(s, 0, ['c:R', 'c:M', 'c:L']);
+ok(s.world.flags.sec1_done, '배전반 1: 오른쪽→가운데→왼쪽 → 게이트 2 열림');
+run(s, 0, ['go:f3_gate2', 'go:f3_water', 'c:pipe', 'go:f3_gen']);
+ok(s.encounter && s.encounter.key === 'main', '발전기실 하운드');
+E.act(s, 0, { type: 'pick', key: 'enc:flash' }); E.act(s, 0, { type: 'pick', key: 'enc:flash' });
+ok(s.encounter && s.encounter.prog.flash === 2, '손전등 두 번까지는 버틴다');
+E.act(s, 0, { type: 'pick', key: 'enc:flash' });
+ok(!s.encounter, '손전등 세 번 → 하운드가 물러남');
+s.players[0].hp = 10; s.players[0].san = 10;
+run(s, 0, ['c:l2a', 'go:f3_water', 'go:f3_cable', 'c:note', 'go:f3_store', 'c:l2b', 'go:f3_ctrl', 'c:l2c', 'c:note']);
+ok(s.world.flags.sec2_done, '구간 2 레버 3개 → 게이트 3');
+s.players[0].hp = 10; s.players[0].san = 10;
+run(s, 0, ['go:f3_gate3', 'go:f3_den']);
+s.players[0].hp = 10; s.players[0].san = 10;
+run(s, 0, ['c:l3a', 'go:f3_flood', 'c:rail', 'go:f3_turbine', 'c:l3b', 'go:f3_relay', 'c:l3c']);
+s.players[0].hp = 10; s.players[0].san = 10;
+ok(s.world.flags.sec3_done, '구간 3 레버 3개 → 게이트 1 열림');
+run(s, 0, ['go:f3_entry', 'c:gate1']);
+ok(s.ended && s.ended.type === 'wip' && s.floor === 4, '층 4 (아직 비어 있음) → 끝 화면');
+ok(Object.keys(s.notes).filter((k) => k.startsWith('n3')).length === 3, '층 3 쪽지 3장');
 console.log('  상태: 턴', s.turn, '체력', s.players[0].hp, '정신력', s.players[0].san, '소리', s.world.sound);
 
 console.log('핫시트(2인) 모드');

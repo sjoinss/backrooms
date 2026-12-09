@@ -21,8 +21,8 @@
 |---|---|
 | `index.html`, `css/style.css` | 화면 골격, 디자인 토큰(2-3)과 반응형 |
 | `js/engine.js` | 플레이 엔진. 상태는 순수 JSON이라 저장·네트워크 전송에 그대로 쓴다 |
-| `js/data/floor0~2.js` | 층 0~2 콘텐츠(방·선택지·쪽지·엔티티). 코드와 분리 |
-| `js/data/floors-later.js` | 층 3~7·도서관 자리. 방이 비어 있으면 "여기까지" 화면 |
+| `js/data/floor0~3.js` | 층 0~3 콘텐츠(방·선택지·쪽지·엔티티). 코드와 분리 |
+| `js/data/floors-later.js` | 층 4~7·도서관 자리. 방이 비어 있으면 "여기까지" 화면 |
 | `js/data/common.js` | 물건, 표정 11종(`EXPRESSIONS` 배열 하나), 엔티티 이름 |
 | `js/save.js` / `js/net.js` | localStorage 저장 / WebRTC 코드 교환 |
 | `js/ui-*.js`, `js/scene.js`, `js/app.js` | 화면 |
@@ -37,7 +37,10 @@
 - 방: `name, pos:[열,행], scene, light(lit|dim|dark), safe, doors:[{to, state:'locked', needs, take, lockedText}], text, textIf, enter, enterOnce, enterEvent, choices`
 - 선택지: `{ id, label, if: 조건, once, effects: [...], text: [...] }`
 - 조건: `flag, noFlag, pflag, has:[물건,개수], note, noNote, soundGte, sanLt, solo, coop, partnerHere, partnerAway, pvar:[이름,비교,값], visitsGte, any, not`
-- 효과: `give, take, flag, pflag, hp, san, sound, expr, note, open, text, sys, npc, pvar, panel, loseRandom, join, encounter, floor`
+- 효과: `give, take, flag, unflag, pflag, unpflag, hp, san, sound, expr, note, open, link:[방,방], text, sys, pvar, panel, loseRandom, encounter, floor`
+- 층 규칙 `rules: [{ if, effects, sys }]`: 조건이 처음 맞을 때 한 번 (예: 레버 세 개 → 게이트 열림)
+- 마주침 선택지: `correct`, `wrong:{hp,san}`, `neutral`, `progress: n`(n번 해야 통함, 손전등 세 번), `addTurn`, `needs`, `solo`/`coop`
+- 방의 `enterEvent: { encounter, if, perRoom }`: 들어올 때 마주침 (perRoom이면 방마다 한 번)
 - 층 특수 표정(감전·더위 등)은 `EXPRESSIONS`에 줄을 더하고, 효과 `{ expr: 'shock' }`로 띄운다.
 - 새 장면은 `art/gen-briefs.mjs`의 `SCENES`에 더하고 `art/export.sh`를 돌린다.
 
@@ -58,6 +61,10 @@ node tests/playthrough.js        # 엔진: 혼자 층 0→2 완주, 2인 턴·�
 node tests/ui-check.mjs <폴더>    # 헤드리스 Chrome: 화면 스크린샷, 360~1440px 가로 넘침, 콘솔 오류
 node tests/coop-check.mjs <폴더>  # 창 두 개로 WebRTC 연결 → 층 0·1 같이 클리어 → 층 2, 시간 초과
 ```
+
+## 층 3 (전기 변전소)
+
+파이프 굴(스마일러 스파이더 추격) → 구간 1 배전반(레버는 오른쪽부터, 틀리면 감전) → 게이트 2 → 구간 2(빛나는 물, 레버 3개가 방마다, 하운드) → 게이트 3 → 구간 3(하운드 굴, 검은 물, 레버 3개) → 점검 사다리로 입구 → 게이트 1. 하운드는 손전등을 세 번 비추면 물러나고(둘이면 한 턴에 두 번), 눈을 맞추면 한 턴을 번다. 쪽지 필체가 도리의 것임을 확신하는 층.
 
 ## 지침과 다르게 정했거나 새로 정한 것
 

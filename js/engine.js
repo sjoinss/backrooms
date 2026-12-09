@@ -79,7 +79,7 @@
     const p = s.players[pid], w = s.world;
     for (const [k, v] of Object.entries(c)) {
       switch (k) {
-        case 'flag': if (!w.flags[v]) return false; break;
+        case 'flag': if (!(Array.isArray(v) ? v : [v]).every((f) => w.flags[f])) return false; break;
         case 'noFlag': if (w.flags[v]) return false; break;
         case 'pflag': if (!p.flags[v]) return false; break;
         case 'noPflag': if (p.flags[v]) return false; break;
@@ -145,6 +145,7 @@
       if (e.expr) setFlash(s, pid, e.expr);
       if (e.note) findNote(s, pid, e.note, out);
       if (e.open) openDoor(s, s.players[pid].room, e.open);
+      if (e.link) openDoor(s, e.link[0], e.link[1]);
       if (e.text) out.push(...e.text);
       if (e.sys) chat(s, 'sys', fill(s, pid, e.sys));
       if (e.npc) chat(s, 1, e.npc, true);
@@ -237,7 +238,8 @@
     if (s.mode !== 'solo' && opts && opts.announce && present(s, other(pid))) chat(s, 'sys', `${U.ga(p.name)} ${r.name}에 도착했다.`);
     // 정해진 이벤트
     const ev = r.enterEvent;
-    if (ev && !s.encounter && !s.world.encUsed[s.floor + ':' + ev.encounter] && test(s, pid, ev.if)) startEncounter(s, ev.encounter, roomId);
+    const evKey = ev && (ev.perRoom ? s.floor + ':' + ev.encounter + '@' + roomId : s.floor + ':' + ev.encounter);
+    if (ev && !s.encounter && !s.world.encUsed[evKey] && test(s, pid, ev.if)) { if (startEncounter(s, ev.encounter, roomId) && ev.perRoom) s.world.encUsed[evKey] = true; }
   }
 
   // ───────── 층 ─────────
@@ -248,6 +250,8 @@
     if (!f || !Object.keys(f.rooms).length) { s.ended = { type: 'wip', floor: n }; return; }
     log(s, 'all', [f.title], 'floor');
     const starts = s.mode === 'solo' ? [f.start.solo, f.start.solo] : f.start.coop;
+    // 같은 방에서 시작하는 사람은 먼저 자리를 잡아 둔다 (첫 방 이벤트가 둘 다 잡도록)
+    s.players.forEach((p, i) => { if (!(s.mode === 'solo' && i === 1)) p.room = starts[i]; });
     s.players.forEach((p, i) => {
       p.vars = {}; p.flags = {}; p.visits = {};
       if (s.mode === 'solo' && i === 1) { p.room = null; return; } // 혼자: 두 번째 자리는 비어 있다
@@ -281,7 +285,7 @@
     const victims = s.players.map((p, i) => i).filter((i) => present(s, i) && !s.players[i].npc && s.players[i].room === roomId && !s.players[i].down);
     if (!victims.length) return false;
     if (enc.once) s.world.encUsed[s.floor + ':' + key] = true;
-    s.encounter = { key, room: roomId, turnsLeft: 3, players: victims, asked: false, startTurn: s.turn };
+    s.encounter = { key, room: roomId, turnsLeft: 3, players: victims, asked: false, startTurn: s.turn, prog: {} };
     s.world.sound = 3;
     const solo = s.mode === 'solo';
     for (const i of victims) { log(s, i, (solo && enc.textSolo) || enc.text, 'danger'); }
@@ -294,6 +298,7 @@
     const enc = floorOf(s).encounters[e.key];
     for (const i of e.players) log(s, i, ok ? enc.success : enc.timeout, ok ? 'result' : 'danger');
     s.encounter = null;
+    if (enc.after) apply(s, e.players[0] || 0, enc.after, []);
     s.world.sound = 1; s.quietTurns = 0;
   }
 
@@ -313,6 +318,11 @@
       apply(s, pid, opt.effects, out);
       out.push(...((solo && opt.textSolo) || opt.text || []));
       if (opt.correct) success = true;
+      if (opt.progress) { // 여러 번 해야 통하는 대처 (손전등 세 번)
+        e.prog = e.prog || {}; e.prog[opt.id] = (e.prog[opt.id] || 0) + 1;
+        if (e.prog[opt.id] >= opt.progress) success = true;
+      }
+      if (opt.addTurn) e.turnsLeft += opt.addTurn;
       else if (opt.wrong) { apply(s, pid, [{ hp: opt.wrong.hp }, { san: opt.wrong.san }, { sound: opt.wrong.sound }].filter((x) => Object.values(x)[0]), out); }
       if (opt.neutral && opt.id === 'ask') e.asked = true;
       log(s, pid, out, opt.wrong ? 'danger' : 'result');
@@ -338,7 +348,7 @@
       for (const o of enc.options) {
         if (o.coop && s.mode === 'solo') continue;
         if (o.solo && s.mode !== 'solo') continue;
-        if (!o.needs || count(p, o.needs) > 0) res.actions.push({ key: 'enc:' + o.id, label: o.label });
+        if (!o.needs || count(p, o.needs) > 0) res.actions.push({ key: 'enc:' + o.id, label: o.label, sub: o.progress ? `${(s.encounter.prog && s.encounter.prog[o.id]) || 0}/${o.progress}` : '' });
       }
       res.actions = res.actions.slice(0, 4);
       return res;
@@ -560,7 +570,22 @@
     const picks = s.picks; s.picks = {}; s.pickDeadline = null;
     for (const pid of [0, 1]) if (picks[pid] != null) resolvePick(s, pid, picks[pid]);
     if (s.encounter) resolveEncounter(s, picks);
+    runRules(s, picks);
     tick(s);
+  }
+  // 층 규칙: 조건이 처음 맞으면 한 번 실행 (예: 레버 세 개가 모두 올라가면 게이트가 열린다)
+  function runRules(s, picks) {
+    const f = floorOf(s); if (!f || !f.rules) return;
+    const pid = [0, 1].find((i) => picks[i] != null) || 0;
+    f.rules.forEach((r, i) => {
+      const k = 'rule:' + s.floor + ':' + i;
+      if (s.world.flags[k] || !test(s, pid, r.if)) return;
+      s.world.flags[k] = true;
+      const out = [];
+      apply(s, pid, r.effects, out);
+      log(s, 'all', out, 'event');
+      if (r.sys) chat(s, 'sys', r.sys);
+    });
   }
 
   function useItem(s, pid, id) {
@@ -608,7 +633,8 @@
     for (const g of f.goals) {
       if (test(s, pid, g.done)) continue;
       return g.text.replace(/\{count:(\w+)\}/g, (m, id) => Math.min(count(s.players[pid], id), 99))
-        .replace('{notes}', Object.keys(f.notes).filter((id) => s.notes[id]).length);
+        .replace('{notes}', Object.keys(f.notes).filter((id) => s.notes[id]).length)
+        .replace(/\{flags:([\w,]+)\}/g, (m, l) => l.split(',').filter((k) => s.world.flags[k]).length);
     }
     return '';
   }

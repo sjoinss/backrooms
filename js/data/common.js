@@ -42,6 +42,7 @@
     skinstealer: { name: '스킨스틸러' },
     smiler:      { name: '스마일러' },
     hound:       { name: '하운드' },
+    smilerspider:{ name: '스마일러 스파이더' },
     moths:       { name: '나방 떼' },
     desmos:      { name: '데스모스' },
     partygoer:   { name: '파티고어' },

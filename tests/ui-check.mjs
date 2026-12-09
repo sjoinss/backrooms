@@ -99,6 +99,16 @@ const scen = {
     await shot('panel-code');
     await ev(`BR.Notebook.open('notes')`); await shot('nb-notes-underline');
   },
+  async floor3() {
+    await size(1280, 720); await open(); await ev(SEED_PHOTOS);
+    await ev(`(() => { const E = BR.Engine; const s = E.newGame({ mode: 'solo', names: ['도리','모모'] });
+      s.floor = 3; s.world.flags.spider_gone = true; s.world.flags.sec1_done = true; s.players[0].room = 'f3_water'; s.players[0].flags.w2 = true; s.players[0].items.push({ id: 'flashlight', n: 1 });
+      BR.App.startSession({ mode:'solo', role:'local', state: s }); E.act(s, 0, { type: 'pick', key: 'go:f3_gen' }); BR.App.session.changed(); return s.encounter && s.encounter.key; })()`);
+    await shot('f3-hound');
+    await ev(`BR.App.session.dispatch({ type: 'pick', key: 'enc:flash' })`); await shot('f3-hound-flash');
+    await ev(`(() => { const s = BR.App.session.state; s.encounter = null; s.players[0].room = 'f3_panel1'; BR.App.session.changed(); })()`); await shot('f3-panel');
+    await size(390, 844, true); await ev(`(() => { const s = BR.App.session.state; s.players[0].room = 'f3_pipe'; s.world.flags.spider_gone = false; s.world.encUsed = {}; BR.Engine.act(s, 0, { type: 'pick', key: 'c:listen' }); BR.App.session.changed(); })()`); await shot('f3-spider-390');
+  },
   async screens() {
     await size(1280, 720); await open(); await ev(SEED_PHOTOS);
     await ev(`BR.App.show('continue')`); await shot('continue-empty');

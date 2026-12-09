@@ -201,6 +201,74 @@ def smiler_body(img, cx, cy):
                 [(cx + 4, cy + 5), (cx + 12, cy + 12), (cx + 20, cy + 22)]):
         d.line(pts, fill=c, width=2)
 
+# ───────── 하운드 (층 3) ─────────
+# 자료: backrooms-wiki entity-8 — 네 발로 기도록 생긴 사람형, 병든 듯 마른 몸, 얼굴과 입을 가리는 긴 검은 머리,
+# 날카로운 발톱, 머리카락에 가려진 아주 큰 입과 이빨. 으르렁거림이 경고.
+class Scaled:
+    """좌표를 (cx, 바닥) 기준으로 k배 키워 그린다 — 같은 도안을 더 가까이 보이게"""
+    def __init__(self, s, cx, foot, k): self.s, self.cx, self.foot, self.k = s, cx, foot, k
+    def t(self, x, y): return (round(self.cx + (x - self.cx) * self.k), round(self.foot + (y - self.foot) * self.k))
+    def line(self, pts, mat, w=1): self.s.line([self.t(*p) for p in pts], mat, max(1, round(w * self.k)))
+    def poly(self, pts, mat): self.s.poly([self.t(*p) for p in pts], mat)
+    def ell(self, box, mat): a = self.t(box[0], box[1]); b = self.t(box[2], box[3]); self.s.ell((a[0], a[1], b[0], b[1]), mat)
+
+def hound():
+    base = Sprite(); K, Hr = 1, 2   # K: 피부, Hr: 머리카락
+    cx = 68
+    s = Scaled(base, cx, 55, 1.5)
+    # 뒷다리: 무릎이 어깨보다 높게 솟아 있다 (원근으로 작게)
+    s.line([(cx - 9, 46), (cx - 13, 38), (cx - 15, 45), (cx - 16, 50)], K, 2)
+    s.line([(cx + 9, 46), (cx + 13, 38), (cx + 15, 45), (cx + 16, 50)], K, 2)
+    # 몸통: 굽은 등, 앞으로 쏠린 어깨
+    s.poly([(cx - 10, 40), (cx - 6, 35), (cx, 34), (cx + 6, 35), (cx + 10, 40), (cx + 9, 46), (cx - 9, 46)], K)
+    s.ell((cx - 13, 36, cx - 5, 43), K); s.ell((cx + 5, 36, cx + 13, 43), K)   # 솟은 어깨뼈
+    # 앞다리(팔): 팔꿈치가 바깥으로 꺾인다
+    s.line([(cx - 11, 40), (cx - 18, 45), (cx - 16, 52)], K, 2)
+    s.line([(cx + 11, 40), (cx + 18, 45), (cx + 16, 52)], K, 2)
+    for dx in (-3, -1, 1):   # 발톱 달린 손
+        s.line([(cx - 16, 52), (cx - 16 + dx, 54)], K); s.line([(cx + 16, 52), (cx + 16 - dx, 54)], K)
+    # 머리: 어깨 사이로 낮게. 긴 머리카락이 바닥까지 늘어진다
+    s.ell((cx - 6, 37, cx + 6, 46), Hr)
+    s.poly([(cx - 7, 41), (cx + 7, 41), (cx + 8, 52), (cx + 5, 53), (cx + 3, 51), (cx + 1, 54), (cx - 1, 52), (cx - 3, 54), (cx - 5, 51), (cx - 8, 53)], Hr)
+    s.line([(cx - 8, 44), (cx - 10, 51)], Hr); s.line([(cx + 8, 44), (cx + 10, 50)], Hr)
+    ramp = {K: ['#4E4A42', '#8C877A', '#ABA594', '#C4BEAC'], Hr: ['#050404', '#0B0A09', '#1C1A16', '#2E2A24']}
+    img = base.render(ramp, light=(-0.3, -1.0))
+    T = s.t
+    # 머리카락 사이로 보이는 이빨, 갈비뼈·척추 마디
+    for x, y in ((cx - 3, 49), (cx - 1, 50), (cx + 1, 50), (cx + 3, 49), (cx - 2, 51), (cx, 51), (cx + 2, 51)):
+        img.putpixel(T(x, y), rgb('#E6E0D0') + (255,))   # 머리카락 사이 이빨
+    for x, y in ((cx - 4, 38), (cx + 4, 38), (cx - 6, 42), (cx + 6, 42), (cx - 3, 44), (cx + 3, 44), (cx, 36), (cx, 39)):
+        img.putpixel(T(x, y), rgb('#6E6A5E') + (255,))   # 뼈 마디
+    for x in (cx - 19, cx - 17, cx - 15, cx + 15, cx + 17, cx + 19):
+        img.putpixel(T(x, 54), rgb('#2A2620') + (255,))   # 발톱 끝
+    return img
+
+# ───────── 스마일러 스파이더 (층 3 들어오는 길) ─────────
+# 게임 가이드의 "smiler spider" 언급만 있다 → 스마일러의 웃음 + 거미 다리로 새로 구성, 천장 파이프에 거꾸로 매달림.
+def smiler_spider(img):
+    d = ImageDraw.Draw(img)
+    cx, cy = 68, 15
+    leg = (14, 14, 16, 255); hi = (58, 58, 54, 255)
+    legs = [((-4, -2), (-16, -10), (-30, -14)), ((-5, 0), (-20, -2), (-34, 4)), ((-5, 2), (-18, 12), (-28, 26)), ((-3, 4), (-10, 18), (-12, 32)),
+            ((4, -2), (16, -10), (30, -14)), ((5, 0), (20, -2), (34, 4)), ((5, 2), (18, 12), (28, 26)), ((3, 4), (10, 18), (12, 32))]
+    for a, b, c in legs:
+        pts = [(cx + a[0], cy + a[1]), (cx + b[0], cy + b[1]), (cx + c[0], cy + c[1])]
+        d.line(pts, fill=leg, width=1)
+        d.point(pts[1], fill=hi); d.point((pts[1][0], pts[1][1] - 1), fill=hi)   # 관절
+    d.ellipse((cx - 6, cy - 5, cx + 6, cy + 6), fill=(12, 12, 14, 255))
+    d.line([(cx, 0), (cx, cy - 5)], fill=(30, 30, 30, 255))                          # 천장에 매단 실
+    # 거꾸로 된 웃음: 따로 그려 위아래를 뒤집는다
+    face = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    base = Image.new('RGBA', (W, H), (0, 0, 0, 255))
+    smiler_face(base, cx, H - (cy + 16), 0.8)
+    flipped = base.transpose(Image.FLIP_TOP_BOTTOM)
+    px = flipped.load(); out = face.load()
+    for y in range(H):
+        for x in range(W):
+            r, g, b, a = px[x, y]
+            if r + g + b > 30: out[x, y] = (r, g, b, 255)
+    img.alpha_composite(face)
+
 # ───────── 합성 ─────────
 def comp(base, layers, out, dark=None):
     img = Image.open(os.path.join(BASES, base + '.png')).convert('RGBA')
@@ -226,12 +294,14 @@ def main():
         for x, y, k in ((24, 18, .45), (112, 22, .5), (14, 44, .35), (122, 46, .4), (92, 10, .3), (40, 50, .3)):
             smiler_face(im, x, y, k, 200)
     res.append(comp('f2_smiler', [many], 'f2_smiler_many'))
+    res.append(comp('f3_hound', [lambda im: shadow(im, 68, 54, 28, 2, 120), hound()], 'f3_hound', dark=0.9))
+    res.append(comp('f3_spider', [smiler_spider], 'f3_spider', dark=0.8))
     # 미리보기 (×4)
-    pv = Image.new('RGB', (W * 4 * 2 + 8, H * 4 * 2 + 8), (0, 0, 0))
+    pv = Image.new('RGB', (W * 4 * 2 + 8, (H * 4 + 8) * ((len(res) + 1) // 2)), (0, 0, 0))
     for i, im in enumerate(res):
         pv.paste(im.convert('RGB').resize((W * 4, H * 4), Image.NEAREST), ((i % 2) * (W * 4 + 8), (i // 2) * (H * 4 + 8)))
     pv.save(os.path.join(HERE, 'entity-preview.png'))
-    print('entities: 4 scenes')
+    print('entities: %d scenes' % len(res))
 
 if __name__ == '__main__':
     main()

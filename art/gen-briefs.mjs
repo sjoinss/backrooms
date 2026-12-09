@@ -14,10 +14,11 @@ export const PAL = {
   lobby: { wall: '#B5A145', ceil: '#D8CC8E', floor: '#6E5E30', light: '#FFF6C2', door: '#3A3110', stain: '#4E4420', haze: '#8A7A40', key: '#FFF2C0' },
   red:   { wall: '#8E2F22', ceil: '#6E2A20', floor: '#5A1E16', light: '#FFD2B0', door: '#2A0E0A', stain: '#3A120E', haze: '#5A2018', key: '#FFC8A8' },
   garage:{ wall: '#8A8A84', ceil: '#4A4A48', floor: '#5C5E5C', light: '#E8F2F4', door: '#3E4446', stain: '#3E403E', haze: '#9AA4A8', key: '#E8F4F8' },
+  station: { wall: '#4A5552', ceil: '#22302F', floor: '#1F2A2E', light: '#BFE0E6', door: '#101A1C', stain: '#141C1E', haze: '#2C3A3A', key: '#D6EEF2' },
   dark:  { wall: '#2E3448', ceil: '#14161E', floor: '#1A1C22', light: '#F2F0E6', door: '#4A505C', stain: '#101216', haze: '#202434', key: '#E8E8F0' },
 };
 
-const WALLPAT = { lobby: 'none', red: 'none', garage: { kind: 'panels', cell: 0.3 }, dark: { kind: 'courses', cell: 0.05 } };
+const WALLPAT = { lobby: 'none', red: 'none', garage: { kind: 'panels', cell: 0.3 }, dark: { kind: 'courses', cell: 0.05 }, station: { kind: 'courses', cell: 0.045 } };
 
 // 원근 상자: 정면 벽 [x0,y0,x1,y1] (부록 A: 중심, 반폭 18/136, 반높이 12/56)
 const BX0 = 0.368, BX1 = 0.632, BY0 = 0.286, BY1 = 0.714;
@@ -180,6 +181,54 @@ for (const light of ['lit', 'dark', 'emergency']) {
   add(`f2_pipes_${light}`, corridor({ pal: 'dark', light, ...emer(light), extra: [...P.pipes(drk), ...emerShapes(light)] }));
 }
 add('f2_smiler', corridor({ pal: 'dark', light: 'dark', extra: [] }));
+
+// 층 3 — 전기 변전소 (art-notes/floor-3.md)
+const st = PAL.station;
+const S3 = {
+  // 색이 제각각인 벽돌: 벽 위에 다른 색 벽돌 덩어리
+  bricks: () => [
+    { id: 'brA', plane: 'play', outline: [[0.02, 0.32], [0.16, 0.36], [0.16, 0.56], [0.02, 0.56]], tone: '#6A4A3C', form: 'flat', pattern: { kind: 'courses', cell: 0.045 }, role: 'mass', cast: 'none', group: 'brick' },
+    { id: 'brB', plane: 'play', outline: [[0.86, 0.14], [0.98, 0.1], [0.98, 0.34], [0.86, 0.36]], tone: '#7A6A40', form: 'flat', pattern: { kind: 'courses', cell: 0.045 }, role: 'mass', cast: 'none', group: 'brick' },
+    { id: 'brC', plane: 'play', outline: [[0.22, 0.6], [0.32, 0.62], [0.32, 0.78], [0.22, 0.8]], tone: '#5C6066', form: 'flat', pattern: { kind: 'courses', cell: 0.045 }, role: 'mass', cast: 'none', group: 'brick' },
+  ],
+  // 천장을 따라 지나가는 케이블 다발
+  cables: () => [
+    { id: 'cabA', plane: 'play', outline: [[0.2, 0.0], [0.45, 0.28], [0.46, 0.28], [0.25, 0.0]], tone: '#0C1010', form: { kind: 'round', of: 'cylinderX' }, role: 'mass', cast: 'none', group: 'cable' },
+    { id: 'cabB', plane: 'play', outline: [[0.78, 0.0], [0.56, 0.28], [0.555, 0.28], [0.73, 0.0]], tone: '#0E1212', form: { kind: 'round', of: 'cylinderX' }, role: 'mass', cast: 'none', group: 'cable' },
+    { id: 'cabC', plane: 'play', outline: [[0.3, 0.0], [0.47, 0.28], [0.475, 0.28], [0.33, 0.0]], tone: '#3A2414', form: 'flat', role: 'mass', cast: 'none', group: 'cable' },
+  ],
+  box: (x, y, id) => [
+    { id, plane: 'play', box: [x, y, 0.06, 0.16], tone: '#6E7A7A', form: 'relief', pattern: { kind: 'panels', cell: 0.05 }, role: 'mass', group: 'ebox' },
+    { id: id + 'l', plane: 'play', box: [x + 0.015, y + 0.03, 0.012, 0.03], tone: '#D9694F', form: 'flat', role: 'light', emis: 100, group: 'elight' },
+  ],
+  panel: () => [
+    { id: 'panel', plane: 'mid', box: [0.41, 0.36, 0.18, 0.3], tone: '#5E6A6A', form: 'flat', pattern: { kind: 'panels', cell: 0.06 }, role: 'mass' },
+    ...[0.44, 0.49, 0.54].map((x, i) => ({ id: 'lev' + i, plane: 'mid', box: [x, 0.46, 0.02, 0.12], tone: '#C9B040', form: 'flat', role: 'mass', group: 'lever' })),
+    ...[0.44, 0.49, 0.54].map((x, i) => ({ id: 'lamp' + i + 'p', plane: 'mid', box: [x, 0.4, 0.02, 0.03], tone: '#7FC77F', form: 'flat', role: 'light', emis: 90, group: 'plamp' })),
+  ],
+  gen: () => [
+    { id: 'genL', plane: 'play', outline: [[0.0, 0.3], [0.26, 0.4], [0.26, 0.82], [0.0, 0.92]], tone: '#4E5A58', form: 'relief', pattern: { kind: 'boards', cell: 0.04 }, role: 'mass', group: 'gen' },
+    { id: 'genR', plane: 'play', outline: [[1.0, 0.34], [0.76, 0.42], [0.76, 0.8], [1.0, 0.9]], tone: '#56605C', form: 'relief', pattern: { kind: 'boards', cell: 0.04 }, role: 'mass', group: 'gen' },
+    { id: 'genLamp', plane: 'play', box: [0.18, 0.46, 0.03, 0.04], tone: '#E0A040', form: 'flat', role: 'light', emis: 110 },
+  ],
+  water: (glow) => [
+    { id: 'water', plane: 'play', outline: [[0.38, 0.73], [0.62, 0.73], [0.92, 0.98], [0.08, 0.98]], tone: glow ? '#2A7A90' : '#0C0E10', form: { kind: 'plane', pitch: 70, horizon: 0.714 }, pattern: { kind: 'streaks', cell: 0.03 }, role: glow ? 'light' : 'mass', emis: glow ? 34 : 0, reflect: 0.4, gloss: 0.6, cast: 'none' },
+  ],
+  bars: () => [{ id: 'bars', plane: 'mid', box: [BX0 + 0.02, BY0 + 0.02, BX1 - BX0 - 0.04, BY1 - BY0 - 0.02], tone: '#7A8A8C', form: { kind: 'flat', ridged: { along: 'u', period: 0.02, profile: 'step' } }, pattern: { kind: 'boards', cell: 0.02 }, role: 'mass' },
+    { id: 'gl', plane: 'mid', box: [0.485, 0.29, 0.03, 0.025], tone: '#D9694F', form: 'flat', role: 'light', emis: 100 }],
+};
+const s3 = (light, extra, opts = {}) => corridor({ pal: 'station', light, extra: [...S3.bricks(), ...S3.cables(), ...extra], ...opts });
+for (const light of ['lit', 'dim']) {
+  add(`f3_pipes_${light}`, corridor({ pal: 'station', light, extra: [...P.pipes(st), ...P.pipes(st, 'pipes2').map((x) => ({ ...x, id: x.id, outline: x.outline.map(([a, b]) => [a, Math.min(1, b + 0.22)]) }))] }));
+  add(`f3_gate_${light}`, s3(light, [...S3.bars(), ...S3.box(0.1, 0.42, 'eb1')], { backDoor: false }));
+  add(`f3_panel_${light}`, s3(light, [...S3.panel(), ...S3.box(0.84, 0.4, 'eb2')], { backDoor: false }));
+  add(`f3_gen_${light}`, s3(light, [...S3.gen()]));
+}
+for (const light of ['lit', 'dim', 'dark']) add(`f3_hall_${light}`, s3(light, [...S3.box(0.12, 0.42, 'eb1'), ...S3.box(0.82, 0.38, 'eb2')]));
+add('f3_water_lit', s3('dim', [...S3.water(true), ...S3.box(0.12, 0.42, 'eb1')], { lampsExtra: [{ x: 0.5, y: 0.85, radius: 0.5, color: '#3FA8C0', plane: 'play' }] }));
+for (const light of ['lit', 'dim']) add(`f3_flood_${light}`, s3(light, [...S3.water(false)]));
+add('f3_spider', corridor({ pal: 'station', light: 'dim', extra: [...P.pipes(st)] }));
+add('f3_hound', s3('dim', [...S3.box(0.82, 0.38, 'eb2')]));
 
 // ── 쓰기 ──
 const filter = process.argv[2] ? new RegExp(process.argv[2]) : null;
